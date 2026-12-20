@@ -45,14 +45,6 @@ ALLOWED_HOSTS = [
 # The public address printed in QR codes. Empty means the address in use.
 SITE_URL = os.environ.get("SITE_URL", "").rstrip("/")
 
-# Students can sign up only with these email domains. Empty closes sign-up.
-SIGNUP_EMAIL_DOMAINS = [
-    d.strip().lower()
-    for d in os.environ.get("SIGNUP_EMAIL_DOMAINS", "").split(",")
-    if d.strip()
-]
-
-
 # Application definition
 
 INSTALLED_APPS = [
@@ -202,6 +194,9 @@ CSRF_COOKIE_SECURE = not DEBUG
 CSRF_TRUSTED_ORIGINS = [SITE_URL] if SITE_URL else []
 
 # Turn on only when a hosting service's proxy sits in front and sets these headers.
+# Header in which the host puts the visitor's real address, e.g. X-Real-IP. Set it
+# only if the host always overwrites it, or visitors could fake their address.
+CLIENT_IP_HEADER = os.environ.get("CLIENT_IP_HEADER", "")
 BEHIND_PROXY = os.environ.get("BEHIND_PROXY", "false").lower() == "true"
 if BEHIND_PROXY:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -218,5 +213,5 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 25,
     # Login limits use the visitor's address, which a proxy passes in a header.
     "NUM_PROXIES": 1 if BEHIND_PROXY else 0,
-    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "signup": "200/hour"},
+    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "visitor": "100/hour"},
 }

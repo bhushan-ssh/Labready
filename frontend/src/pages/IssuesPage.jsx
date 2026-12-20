@@ -1,14 +1,14 @@
 import { Navigate, useSearchParams } from 'react-router'
-import { useAuth } from '../auth.jsx'
 import IssueCard from '../IssueCard.jsx'
 import { CATEGORIES, STATUSES } from '../labels.js'
 import LoadState from '../LoadState.jsx'
 import Message from '../Message.jsx'
+import PageHead from '../PageHead.jsx'
 import StaffActions from '../StaffActions.jsx'
 import { useApi } from '../useApi.js'
 import { useSend } from '../useSend.js'
 
-function IssueList() {
+export default function IssuesPage() {
   // Filters live in the URL, so refreshing or going back keeps them.
   const [params, setParams] = useSearchParams()
   const status = params.get('status') ?? 'open'
@@ -40,12 +40,16 @@ function IssueList() {
 
   return (
     <>
-      <div className="title-row">
-        <h1>Problems</h1>
-        <button type="button" className="button" onClick={reload}>
-          Refresh
-        </button>
-      </div>
+      <PageHead
+        title="Problems"
+        aside={
+          <button type="button" className="button" onClick={reload}>
+            Refresh
+          </button>
+        }
+      >
+        <p>PCs needed for the next practical come first.</p>
+      </PageHead>
       <div className="filters">
         <label>
           Status
@@ -102,12 +106,12 @@ function IssueList() {
         <LoadState error={error} onRetry={reload} />
       ) : (
         <>
-          <p className="muted">
+          <p className="count">
             {data.count === 0
               ? 'No problems match these filters.'
               : `${data.count} ${data.count === 1 ? 'problem' : 'problems'}`}
           </p>
-          <ul className="stack">
+          <ul className="issues">
             {data.results.map((issue) => (
               <IssueCard key={issue.id} issue={issue} showComputer>
                 <StaffActions issue={issue} staff={staff} busy={busy} send={send} />
@@ -115,7 +119,7 @@ function IssueList() {
             ))}
           </ul>
           {(data.previous || data.next) && (
-            <nav className="title-row" aria-label="Pages">
+            <nav className="pages" aria-label="Pages">
               <button
                 type="button"
                 className="button"
@@ -139,9 +143,4 @@ function IssueList() {
       )}
     </>
   )
-}
-
-export default function IssuesPage() {
-  const { user } = useAuth()
-  return user.is_lab_staff ? <IssueList /> : <Navigate to="/" replace />
 }

@@ -5,7 +5,7 @@ import { CATEGORIES, OPEN_STATUSES, STATUSES, formatDate } from './labels.js'
 export default function IssueCard({ issue, showComputer = false, children }) {
   const { computer } = issue
   return (
-    <li className="card">
+    <li className="issue">
       <div className="title-row">
         <h3>
           {showComputer && (
@@ -23,12 +23,12 @@ export default function IssueCard({ issue, showComputer = false, children }) {
       {issue.description && <p className="user-text">{issue.description}</p>}
       <p className="muted">
         {formatDate(issue.created_at)}
-        {issue.reported_by && ` · Reported by ${issue.reported_by}`}
+        {'reported_by' in issue && ` · Reported by ${issue.reported_by ?? 'QR scan'}`}
         {issue.also_affected > 0 && ` · ${issue.also_affected} more had this`}
         {issue.assigned_to && ` · Assigned to ${issue.assigned_to}`}
       </p>
       {issue.needed_at && OPEN_STATUSES.includes(issue.status) && (
-        <p>
+        <p className="needed">
           <strong>Needed for a practical:</strong> {formatDate(issue.needed_at)}
         </p>
       )}
@@ -41,7 +41,7 @@ export default function IssueCard({ issue, showComputer = false, children }) {
                 <strong>{STATUSES[update.new_status]}</strong>{' '}
                 <span className="muted">
                   {formatDate(update.created_at)}
-                  {update.changed_by && ` by ${update.changed_by}`}
+                  {'changed_by' in update && ` by ${update.changed_by ?? 'QR scan'}`}
                 </span>
                 {update.note && <p className="user-text">{update.note}</p>}
               </li>

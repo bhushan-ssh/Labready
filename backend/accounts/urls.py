@@ -5,7 +5,6 @@ from . import views
 urlpatterns = [
     path("auth/csrf/", views.CsrfView.as_view()),
     path("auth/login/", views.LoginView.as_view()),
-    path("auth/signup/", views.SignupView.as_view()),
     path("auth/logout/", views.LogoutView.as_view()),
     path("auth/me/", views.CurrentUserView.as_view()),
     path("staff/", views.StaffListView.as_view()),

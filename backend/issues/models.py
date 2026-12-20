@@ -43,9 +43,16 @@ class Issue(models.Model):
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.REPORTED, editable=False
     )
+    # Empty when someone reported by scanning the QR code.
     reported_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="reported_issues"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="reported_issues",
     )
+    # Identifies the account or browser, so nobody counts twice for one problem.
+    reporter_key = models.CharField(max_length=60, editable=False)
     assigned_to = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -85,15 +92,17 @@ BLOCKING_CATEGORIES = frozenset(
 
 
 class IssueConfirmation(models.Model):
-    """Another student saying "I have this too"."""
+    """Someone else saying "I have this too"."""
 
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name="confirmations")
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    reporter_key = models.CharField(max_length=60, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["issue", "user"], name="one_confirmation_per_user")
+            models.UniqueConstraint(
+                fields=["issue", "reporter_key"], name="one_confirmation_per_reporter"
+            )
         ]
 
 
@@ -103,7 +112,10 @@ class IssueUpdate(models.Model):
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name="updates")
     old_status = models.CharField(max_length=20, choices=Issue.Status.choices, blank=True)
     new_status = models.CharField(max_length=20, choices=Issue.Status.choices)
-    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    # Empty when a visitor reported, confirmed or reopened the issue.
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True
+    )
     note = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

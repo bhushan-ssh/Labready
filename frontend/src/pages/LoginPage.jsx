@@ -25,9 +25,11 @@ export default function LoginPage() {
 
   return (
     <main className="login">
-      <h1>LabReady</h1>
-      <p className="muted">See which lab PCs work, and report the ones that don't.</p>
-      <form className="card stack" onSubmit={handleSubmit}>
+      <Link to="/" className="brand">
+        LabReady
+      </Link>
+      <form className="login-card" onSubmit={handleSubmit}>
+        <h1>Staff login</h1>
         <label>
           Username
           <input name="username" autoComplete="username" autoCapitalize="none" required />
@@ -45,12 +47,7 @@ export default function LoginPage() {
           {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>
-      <p>
-        New here?{' '}
-        <Link to="/signup" state={location.state}>
-          Create a student account
-        </Link>
-      </p>
+      <p>Students don't need to log in. Scan the QR code on a PC to report a problem.</p>
     </main>
   )
 }

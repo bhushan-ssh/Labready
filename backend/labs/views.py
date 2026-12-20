@@ -3,7 +3,7 @@ from django.conf import settings
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
-from rest_framework.permissions import SAFE_METHODS
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -42,6 +42,7 @@ def labs_with_open_issues():
 
 
 class LabListView(generics.ListAPIView):
+    permission_classes = [AllowAny]
     serializer_class = LabSerializer
     pagination_class = None
 
@@ -50,24 +51,17 @@ class LabListView(generics.ListAPIView):
 
 
 class LabMapView(generics.RetrieveAPIView):
+    permission_classes = [AllowAny]
     serializer_class = LabMapSerializer
 
     def get_queryset(self):
         return labs_with_open_issues()
 
 
-class StaffCanChangeMixin:
-    """Everyone logged in can read. Only lab staff can make changes."""
-
-    def get_permissions(self):
-        if self.request.method in SAFE_METHODS:
-            return super().get_permissions()
-        return [IsLabStaff()]
-
-
-class PracticalListView(StaffCanChangeMixin, generics.ListCreateAPIView):
+class PracticalListView(generics.ListCreateAPIView):
     """Upcoming practicals, each with how ready its lab is right now."""
 
+    permission_classes = [IsLabStaff]
     serializer_class = PracticalSerializer
     pagination_class = None
 
@@ -79,7 +73,8 @@ class PracticalListView(StaffCanChangeMixin, generics.ListCreateAPIView):
         )
 
 
-class PracticalView(StaffCanChangeMixin, generics.DestroyAPIView):
+class PracticalView(generics.DestroyAPIView):
+    permission_classes = [IsLabStaff]
     queryset = Practical.objects.all()
 
 
@@ -99,7 +94,9 @@ class LabQrCodesView(APIView):
 
 
 class ComputerView(APIView):
-    """The page opened by scanning a PC's QR code."""
+    """The page opened by scanning a PC's QR code. No login needed."""
+
+    permission_classes = [AllowAny]
 
     def get(self, request, qr_token):
         computer = get_object_or_404(Computer.objects.select_related("lab"), qr_token=qr_token)

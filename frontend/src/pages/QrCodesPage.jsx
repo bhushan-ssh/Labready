@@ -1,10 +1,10 @@
-import { Link, Navigate, useParams } from 'react-router'
-import { useAuth } from '../auth.jsx'
+import { useParams } from 'react-router'
 import LoadState from '../LoadState.jsx'
+import PageHead from '../PageHead.jsx'
 import QrCode from '../QrCode.jsx'
 import { useApi } from '../useApi.js'
 
-function QrCodes() {
+export default function QrCodesPage() {
   const { labId } = useParams()
   const { data: lab, error, reload } = useApi(`/labs/${labId}/qr-codes/`)
   if (!lab) return <LoadState error={error} onRetry={reload} />
@@ -12,17 +12,19 @@ function QrCodes() {
 
   return (
     <>
-      <Link to={`/labs/${lab.id}`} className="no-print">
-        ← {lab.name}
-      </Link>
-      <div className="title-row no-print">
-        <h1>QR codes for {lab.name}</h1>
-        <button type="button" className="button primary" onClick={() => window.print()}>
-          Print
-        </button>
-      </div>
+      <PageHead
+        title="QR codes"
+        back={{ to: `/labs/${lab.id}`, label: lab.name }}
+        aside={
+          <button type="button" className="button" onClick={() => window.print()}>
+            Print
+          </button>
+        }
+      >
+        <p>Print these and stick one on each PC.</p>
+      </PageHead>
       {localOnly && (
-        <p className="notice partial no-print">
+        <p className="notice warn no-print">
           These codes point to {lab.site}, which only opens on this computer. Put LabReady online
           before printing codes for the lab.
         </p>
@@ -34,15 +36,10 @@ function QrCodes() {
               {lab.name}, {label}
             </strong>
             <QrCode modules={modules} label={`QR code for ${label}`} />
-            <span>PC not working? Scan to report it.</span>
+            <span>PC not working? Scan to report it. No login needed.</span>
           </li>
         ))}
       </ul>
     </>
   )
-}
-
-export default function QrCodesPage() {
-  const { user } = useAuth()
-  return user.is_lab_staff ? <QrCodes /> : <Navigate to="/" replace />
 }

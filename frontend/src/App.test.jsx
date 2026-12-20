@@ -5,8 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
 import { AuthProvider } from './auth.jsx'
 
-const STUDENT = { id: 1, username: 'asha', first_name: '', is_lab_staff: false }
-const ASSISTANT = { ...STUDENT, username: 'ravi', is_lab_staff: true }
+const ASSISTANT = { id: 1, username: 'ravi', first_name: '', is_lab_staff: true }
 const PC = {
   qr_token: 'abc',
   label: 'PC-07',
@@ -34,11 +33,11 @@ function startApp(path, user = null) {
     const reply = (data, status = 200) => Response.json(data, { status })
     if (options.method === 'POST') {
       posts.push({ url, body: JSON.parse(options.body), headers: options.headers })
-      if (url === '/api/auth/login/') current = STUDENT
+      if (url === '/api/auth/login/') current = ASSISTANT
       return reply(current)
     }
-    if (!current) return reply({ detail: 'Authentication credentials were not provided.' }, 403)
-    if (url === '/api/auth/me/') return reply(current)
+    if (url === '/api/auth/me/') return reply({ user: current })
+    if (url.startsWith('/api/issues/')) return reply({ count: 0, results: [] })
     if (url === '/api/computers/abc/') return reply(PC)
     return reply([])
   })
@@ -54,17 +53,18 @@ function startApp(path, user = null) {
 
 afterEach(() => vi.unstubAllGlobals())
 
-test('a scanned PC opens after logging in', async () => {
-  const posts = startApp('/pc/abc')
-  await userEvent.type(await screen.findByLabelText('Username'), 'asha')
+test('a staff page opens after logging in', async () => {
+  const posts = startApp('/issues?mine=true')
+  await userEvent.type(await screen.findByLabelText('Username'), 'ravi')
   await userEvent.type(screen.getByLabelText('Password'), 'example')
   await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
-  await screen.findByRole('heading', { name: 'PC-07' })
+  await screen.findByRole('heading', { name: 'Problems' })
+  expect(screen.getByRole('checkbox', { name: 'Assigned to me' }).checked).toBe(true)
   expect(posts[0].headers['X-CSRFToken']).toBe('test-token')
 })
 
-test('a problem that is already open becomes "I have this too"', async () => {
-  const posts = startApp('/pc/abc', STUDENT)
+test('without logging in, an open problem becomes "I have this too"', async () => {
+  const posts = startApp('/pc/abc')
   await userEvent.click(await screen.findByRole('radio', { name: 'No internet' }))
   await userEvent.click(screen.getByRole('button', { name: 'I have this too' }))
   await screen.findByText(/lab staff can see this problem/)
@@ -72,13 +72,13 @@ test('a problem that is already open becomes "I have this too"', async () => {
 })
 
 test('"Something else" needs a description', async () => {
-  startApp('/pc/abc', STUDENT)
+  startApp('/pc/abc')
   await userEvent.click(await screen.findByRole('radio', { name: 'Something else' }))
   expect(screen.getByRole('textbox').required).toBe(true)
 })
 
-test('only staff see repair pages and buttons', async () => {
-  startApp('/pc/abc', STUDENT)
+test('visitors do not see repair pages or buttons', async () => {
+  startApp('/pc/abc')
   await screen.findByRole('heading', { name: 'PC-07' })
   expect(screen.queryByRole('link', { name: 'Problems' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Assign to me' })).toBeNull()

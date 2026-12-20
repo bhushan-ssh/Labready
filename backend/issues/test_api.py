@@ -38,7 +38,9 @@ class ApiTestCase(APITestCase):
     def move(self, user, issue_id, new_status, **extra):
         self.client.force_authenticate(user)
         return self.client.post(
-            f"/api/issues/{issue_id}/status/", {"status": new_status, **extra}, format="json"
+            f"/api/issues/{issue_id}/status/",
+            {"status": new_status, "computer": self.pc.qr_token, **extra},
+            format="json",
         )
 
 
@@ -54,10 +56,10 @@ class LoginTests(ApiTestCase):
     def test_login_me_logout(self):
         self.assertEqual(self.login(self.client).status_code, 200)
         me = self.client.get("/api/auth/me/")
-        self.assertEqual(me.data["role"], "student")
-        self.assertNotIn("password", me.data)
+        self.assertEqual(me.data["user"]["role"], "student")
+        self.assertNotIn("password", me.data["user"])
         self.assertEqual(self.client.post("/api/auth/logout/").status_code, 204)
-        self.assertEqual(self.client.get("/api/auth/me/").status_code, 403)
+        self.assertIsNone(self.client.get("/api/auth/me/").data["user"])
 
     def test_wrong_password(self):
         self.assertEqual(self.login(self.client, "wrong").status_code, 400)
@@ -75,17 +77,31 @@ class LoginTests(ApiTestCase):
         self.assertEqual(self.login(self.client).status_code, 429)
         self.assertEqual(self.login(self.client, username="student2").status_code, 200)
 
-    def test_everything_else_needs_login(self):
-        for url in [
-            "/api/auth/me/",
-            "/api/staff/",
-            "/api/labs/",
-            f"/api/labs/{self.lab.pk}/",
-            f"/api/computers/{self.pc.qr_token}/",
-            "/api/issues/",
-        ]:
-            with self.subTest(url=url):
-                self.assertEqual(self.client.get(url).status_code, 403)
+    def test_limit_uses_the_hosts_address_header(self):
+        with self.settings(CLIENT_IP_HEADER="X-Real-IP"):
+            for n in range(10):
+                # Changing a header the visitor controls must not help.
+                self.login(
+                    self.client, "wrong", HTTP_X_REAL_IP="192.0.2.1", HTTP_X_FORWARDED_FOR=f"198.51.100.{n}"
+                )
+            blocked = self.login(self.client, HTTP_X_REAL_IP="192.0.2.1")
+            other = self.login(self.client, HTTP_X_REAL_IP="192.0.2.2")
+        self.assertEqual((blocked.status_code, other.status_code), (429, 200))
+
+    def test_staff_pages_need_a_staff_login(self):
+        issue_id = self.report(self.student).data["id"]
+        for user in (None, self.student):
+            self.client.force_authenticate(user)
+            for url in [
+                "/api/staff/",
+                "/api/stats/",
+                "/api/practicals/",
+                "/api/issues/",
+                f"/api/issues/{issue_id}/",
+                f"/api/labs/{self.lab.pk}/qr-codes/",
+            ]:
+                with self.subTest(url=url, user=user):
+                    self.assertEqual(self.client.get(url).status_code, 403)
 
 
 class LabTests(ApiTestCase):
@@ -172,31 +188,29 @@ class IssueTests(ApiTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("Cannot move", response.data["detail"])
 
-    def test_names_are_hidden_from_students(self):
-        issue_id = self.report(self.student).data["id"]
-        url = f"/api/issues/{issue_id}/"
-        self.client.force_authenticate(self.other)
-        seen = self.client.get(url).data
-        self.assertNotIn("reported_by", seen)
-        self.assertNotIn("assigned_to", seen)
+    def test_names_are_only_for_staff(self):
+        self.report(self.assistant)
+        url = f"/api/computers/{self.pc.qr_token}/"
+        self.client.force_authenticate(None)
+        seen = self.client.get(url).data["open_issues"][0]
+        for field in ("reported_by", "assigned_to", "needed_at"):
+            self.assertNotIn(field, seen)
         self.assertNotIn("changed_by", seen["updates"][0])
         self.client.force_authenticate(self.assistant)
-        self.assertEqual(self.client.get(url).data["reported_by"], "student")
+        self.assertEqual(
+            self.client.get(url).data["open_issues"][0]["reported_by"], "assistant"
+        )
 
-    def test_issue_list_by_role_and_filter(self):
+    def test_issue_list_filters(self):
         self.report(self.student)
+        self.client.force_authenticate(self.assistant)
 
-        def count(user, query=""):
-            self.client.force_authenticate(user)
+        def count(query=""):
             return self.client.get(f"/api/issues/{query}").data["count"]
 
-        self.assertEqual(count(self.student), 1)
-        self.assertEqual(count(self.other), 0)
-        self.assertEqual(count(self.assistant), 1)
-        self.assertEqual(count(self.assistant, "?status=fixed"), 0)
-        self.assertEqual(count(self.assistant, f"?lab={self.lab.pk}&category=no_power"), 1)
-        self.report(self.other)
-        self.assertEqual(count(self.other), 1)
+        self.assertEqual(count(), 1)
+        self.assertEqual(count("?status=fixed"), 0)
+        self.assertEqual(count(f"?lab={self.lab.pk}&category=no_power"), 1)
         self.assertEqual(self.client.get("/api/issues/?lab=abc").status_code, 400)
 
     def test_open_and_mine_filters(self):
@@ -230,7 +244,6 @@ class PracticalTests(ApiTestCase):
         Computer.objects.create(lab=self.lab, label="PC-02", row=1, column=2)
         self.report(self.student)
         self.assertEqual(self.create(self.assistant).status_code, 201)
-        self.client.force_authenticate(self.student)
         practical = self.client.get("/api/practicals/").data[0]
         self.assertEqual(practical["working"], 1)
         self.assertEqual([c["label"] for c in practical["to_fix"]], ["PC-01"])
@@ -313,3 +326,70 @@ class StatsTests(ApiTestCase):
         self.assertEqual(self.stats("?days=5").status_code, 400)
         self.client.force_authenticate(self.student)
         self.assertEqual(self.client.get("/api/stats/").status_code, 403)
+
+
+class VisitorTests(ApiTestCase):
+    """People who scan a QR code and have no account."""
+
+    def visitor_report(self, client, category="no_power", **extra):
+        return client.post(
+            "/api/issues/",
+            {"computer": self.pc.qr_token, "category": category, **extra},
+            format="json",
+        )
+
+    def test_report_and_confirm_without_login(self):
+        visitor = APIClient()
+        self.assertEqual(visitor.get(f"/api/computers/{self.pc.qr_token}/").status_code, 200)
+        report = self.visitor_report(visitor)
+        self.assertEqual(report.status_code, 201)
+        issue_id = report.data["id"]
+        self.move(self.assistant, issue_id, "assigned", assigned_to=self.assistant.pk)
+        self.move(self.assistant, issue_id, "in_progress")
+        self.move(self.assistant, issue_id, "fixed")
+        self.assertEqual(self.move(None, issue_id, "confirmed").status_code, 200)
+        issue = Issue.objects.get()
+        self.assertIsNone(issue.reported_by)
+        self.assertIsNone(issue.updates.last().changed_by)
+
+    def test_one_browser_counts_once(self):
+        first, second = APIClient(), APIClient()
+        self.visitor_report(first)
+        self.assertEqual(self.visitor_report(first).data["also_affected"], 0)
+        self.visitor_report(second)
+        self.assertEqual(self.visitor_report(second).data["also_affected"], 1)
+
+    def test_changing_an_issue_needs_that_pcs_code(self):
+        issue_id = self.report(None).data["id"]
+        for changes in [{"computer": None}, {"computer": str(uuid.uuid4())}]:
+            with self.subTest(changes=changes):
+                self.assertEqual(
+                    self.move(None, issue_id, "reported", **changes).status_code, 403
+                )
+
+    def test_visitors_cannot_do_staff_work(self):
+        issue_id = self.report(None).data["id"]
+        response = self.move(None, issue_id, "assigned", assigned_to=self.assistant.pk)
+        self.assertEqual(response.status_code, 403)
+
+    def test_public_map_does_not_give_away_report_links(self):
+        url = f"/api/labs/{self.lab.pk}/"
+        self.assertNotIn(str(self.pc.qr_token), self.client.get(url).content.decode())
+        self.assertNotIn(
+            str(self.pc.qr_token), self.client.get("/api/labs/").content.decode()
+        )
+        self.client.force_authenticate(self.assistant)
+        self.assertIn(str(self.pc.qr_token), self.client.get(url).content.decode())
+
+    def test_one_pc_cannot_be_flooded(self):
+        answers = [
+            self.visitor_report(APIClient(), "other", description=f"Problem {n}").status_code
+            for n in range(6)
+        ]
+        self.assertEqual(answers, [201] * 5 + [400])
+
+    def test_visitors_are_limited_but_staff_are_not(self):
+        for _ in range(100):
+            self.visitor_report(self.client)
+        self.assertEqual(self.visitor_report(self.client).status_code, 429)
+        self.assertEqual(self.report(self.assistant).status_code, 200)

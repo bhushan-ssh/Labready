@@ -8,10 +8,18 @@ from .models import Computer, Lab, Practical
 
 class LabSerializer(serializers.ModelSerializer):
     counts = serializers.SerializerMethodField()
+    seats = serializers.SerializerMethodField()
 
     class Meta:
         model = Lab
-        fields = ["id", "name", "location", "counts"]
+        fields = ["id", "name", "location", "counts", "seats"]
+
+    def get_seats(self, lab):
+        """Just enough to draw a small map of the lab."""
+        return [
+            {"row": c.row, "column": c.column, "condition": c.condition}
+            for c in lab.computers.all()
+        ]
 
     def get_counts(self, lab):
         found = Counter(computer.condition for computer in lab.computers.all())
@@ -25,10 +33,18 @@ class ComputerSerializer(serializers.ModelSerializer):
 
 
 class LabMapSerializer(LabSerializer):
-    computers = ComputerSerializer(many=True)
+    computers = serializers.SerializerMethodField()
 
     class Meta(LabSerializer.Meta):
-        fields = LabSerializer.Meta.fields + ["computers"]
+        fields = ["id", "name", "location", "counts", "computers"]
+
+    def get_computers(self, lab):
+        computers = ComputerSerializer(lab.computers.all(), many=True).data
+        if not getattr(self.context["request"].user, "is_lab_staff", False):
+            # Only staff and people who scan the code at the PC get its link.
+            for computer in computers:
+                del computer["qr_token"]
+        return computers
 
 
 class PracticalSerializer(serializers.ModelSerializer):

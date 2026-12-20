@@ -1,8 +1,8 @@
-import { Link, Navigate, useSearchParams } from 'react-router'
-import { useAuth } from '../auth.jsx'
+import { Link, useSearchParams } from 'react-router'
 import BarList from '../BarList.jsx'
 import { CATEGORIES } from '../labels.js'
 import LoadState from '../LoadState.jsx'
+import PageHead from '../PageHead.jsx'
 import { useApi } from '../useApi.js'
 
 function formatHours(hours) {
@@ -14,7 +14,7 @@ function formatHours(hours) {
 
 function Stat({ label, value, note }) {
   return (
-    <div className="card">
+    <div>
       <dt>{label}</dt>
       <dd className="stat">{value}</dd>
       {note && <dd className="muted">{note}</dd>}
@@ -22,24 +22,26 @@ function Stat({ label, value, note }) {
   )
 }
 
-function Dashboard() {
+export default function DashboardPage() {
   const [params, setParams] = useSearchParams()
   const days = params.get('days') ?? '30'
   const { data, error, reload } = useApi(`/stats/?days=${encodeURIComponent(days)}`)
 
   return (
     <>
-      <div className="title-row">
-        <h1>Dashboard</h1>
-        <label className="inline-label">
-          Period
-          <select value={days} onChange={(event) => setParams({ days: event.target.value })}>
-            <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
-            <option value="90">Last 90 days</option>
-          </select>
-        </label>
-      </div>
+      <PageHead
+        title="Dashboard"
+        aside={
+          <label className="inline-label">
+            Period
+            <select value={days} onChange={(event) => setParams({ days: event.target.value })}>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 90 days</option>
+            </select>
+          </label>
+        }
+      />
       {!data ? (
         <LoadState error={error} onRetry={reload} />
       ) : (
@@ -63,7 +65,7 @@ function Dashboard() {
             />
           </dl>
           <div className="columns">
-            <section className="card">
+            <section>
               <h2>Problems reported, last {days} days</h2>
               {data.by_category.length === 0 ? (
                 <p className="muted">Nothing was reported.</p>
@@ -77,7 +79,7 @@ function Dashboard() {
                 />
               )}
             </section>
-            <section className="card">
+            <section>
               <h2>PCs with the most problems, last {days} days</h2>
               {data.worst_pcs.length === 0 ? (
                 <p className="muted">Nothing was reported.</p>
@@ -100,9 +102,4 @@ function Dashboard() {
       )}
     </>
   )
-}
-
-export default function DashboardPage() {
-  const { user } = useAuth()
-  return user.is_lab_staff ? <Dashboard /> : <Navigate to="/" replace />
 }

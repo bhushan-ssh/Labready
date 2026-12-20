@@ -7,13 +7,13 @@ from .models import Issue, IssueUpdate
 
 
 class StaffOnlyFieldsMixin:
-    """Hide people's names from students."""
+    """Only lab staff see people's names."""
 
     staff_only_fields = ()
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        if not self.context["request"].user.is_lab_staff:
+        if not getattr(self.context["request"].user, "is_lab_staff", False):
             for field in self.staff_only_fields:
                 data.pop(field, None)
         return data
@@ -21,7 +21,7 @@ class StaffOnlyFieldsMixin:
 
 class IssueUpdateSerializer(StaffOnlyFieldsMixin, serializers.ModelSerializer):
     staff_only_fields = ("changed_by",)
-    changed_by = serializers.CharField(source="changed_by.username")
+    changed_by = serializers.CharField(source="changed_by.username", default=None)
 
     class Meta:
         model = IssueUpdate
@@ -29,12 +29,12 @@ class IssueUpdateSerializer(StaffOnlyFieldsMixin, serializers.ModelSerializer):
 
 
 class IssueSerializer(StaffOnlyFieldsMixin, serializers.ModelSerializer):
-    staff_only_fields = ("reported_by", "assigned_to")
+    staff_only_fields = ("reported_by", "assigned_to", "needed_at")
     category_label = serializers.CharField(source="get_category_display")
     computer = serializers.SerializerMethodField()
     also_affected = serializers.IntegerField()
     needed_at = serializers.DateTimeField()
-    reported_by = serializers.CharField(source="reported_by.username")
+    reported_by = serializers.CharField(source="reported_by.username", default=None)
     assigned_to = serializers.CharField(source="assigned_to.username", default=None)
 
     class Meta:
@@ -86,6 +86,8 @@ class ReportSerializer(serializers.Serializer):
 
 
 class StatusChangeSerializer(serializers.Serializer):
+    # People who are not staff must send the QR code's token for this PC.
+    computer = serializers.UUIDField(required=False, allow_null=True, default=None)
     status = serializers.ChoiceField(choices=Issue.Status.choices)
     note = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
     assigned_to = serializers.PrimaryKeyRelatedField(

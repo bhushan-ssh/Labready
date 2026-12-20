@@ -73,6 +73,6 @@ jobs:
           echo "$page" | grep -q '<title>LabReady</title>'
           get -o /dev/null "http://localhost:8000$(echo "$page" | grep -o '/assets/[^"]*\.js')"
           get -o /dev/null http://localhost:8000/static/admin/css/base.css
-          get http://localhost:8000/api/auth/signup/ | grep -q '"open":false'
+          test "$(get http://localhost:8000/api/labs/)" = '[]'
       - if: failure()
         run: docker logs labready

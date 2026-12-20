@@ -1,13 +1,11 @@
-from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.db.models import Q
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import generics, status
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle, SimpleRateThrottle
 from rest_framework.views import APIView
 
 from .models import User
@@ -15,25 +13,9 @@ from .permissions import IsLabStaff
 from .serializers import (
     CurrentUserSerializer,
     LoginSerializer,
-    SignupSerializer,
     StaffSerializer,
 )
-
-
-class LoginThrottle(SimpleRateThrottle):
-    """Limit attempts per username and address.
-
-    A whole lab can share one internet address, so limiting by address alone
-    would lock out a class logging in together.
-    """
-
-    scope = "login"
-
-    def get_cache_key(self, request, view):
-        data = request.data if isinstance(request.data, dict) else {}
-        username = str(data.get("username", "")).strip().lower()[:150]
-        ident = f"{self.get_ident(request)}:{username}".encode().hex()
-        return self.cache_format % {"scope": self.scope, "ident": ident}
+from .throttles import LoginThrottle
 
 
 @method_decorator(ensure_csrf_cookie, name="dispatch")
@@ -62,34 +44,6 @@ class LoginView(APIView):
         return Response(CurrentUserSerializer(user).data)
 
 
-class SignupThrottle(AnonRateThrottle):
-    """High enough for several classes signing up from one college address."""
-
-    scope = "signup"
-
-    def allow_request(self, request, view):
-        return request.method != "POST" or super().allow_request(request, view)
-
-
-@method_decorator(csrf_protect, name="dispatch")
-class SignupView(APIView):
-    permission_classes = [AllowAny]
-    throttle_classes = [SignupThrottle]
-
-    def get(self, request):
-        domains = settings.SIGNUP_EMAIL_DOMAINS
-        return Response({"open": bool(domains), "email_domains": domains})
-
-    def post(self, request):
-        if not settings.SIGNUP_EMAIL_DOMAINS:
-            raise PermissionDenied("Sign-up is closed. Ask the lab staff for an account.")
-        serializer = SignupSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        login(request, user)
-        return Response(CurrentUserSerializer(user).data, status=status.HTTP_201_CREATED)
-
-
 class LogoutView(APIView):
     def post(self, request):
         logout(request)
@@ -97,8 +51,14 @@ class LogoutView(APIView):
 
 
 class CurrentUserView(APIView):
+    """Open to everyone, so React can ask whether anyone is logged in."""
+
+    permission_classes = [AllowAny]
+
     def get(self, request):
-        return Response(CurrentUserSerializer(request.user).data)
+        user = request.user
+        data = CurrentUserSerializer(user).data if user.is_authenticated else None
+        return Response({"user": data})
 
 
 class StaffListView(generics.ListAPIView):

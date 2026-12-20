@@ -13,16 +13,11 @@ export function AuthProvider({ children }) {
 
   const refresh = useCallback(async () => {
     try {
-      setUser(await get('/auth/me/'))
+      setUser((await get('/auth/me/')).user)
       setStatus('ready')
-    } catch (error) {
-      if (error.status === 403) {
-        setUser(null)
-        setStatus('ready')
-      } else {
-        // A short outage should not replace a page that is already open.
-        setStatus((current) => (current === 'ready' ? current : 'error'))
-      }
+    } catch {
+      // A short outage should not replace a page that is already open.
+      setStatus((current) => (current === 'ready' ? current : 'error'))
     }
   }, [])
 
@@ -36,17 +31,13 @@ export function AuthProvider({ children }) {
     setUser(await post('/auth/login/', { username, password }))
   }
 
-  async function signup(details) {
-    setUser(await post('/auth/signup/', details))
-  }
-
   async function logout() {
     await post('/auth/logout/')
     setUser(null)
   }
 
   return (
-    <AuthContext value={{ user, status, refresh, login, signup, logout }}>
+    <AuthContext value={{ user, status, refresh, login, logout }}>
       {children}
     </AuthContext>
   )

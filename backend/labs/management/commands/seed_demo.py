@@ -7,10 +7,9 @@ from issues.models import Issue
 from issues.services import report_issue
 from labs.models import Computer, Lab
 
-# Public on purpose: these accounts are only for trying the app locally.
+# Public on purpose: this account is only for trying the app locally.
 DEMO_PASSWORD = "labready-demo"
 DEMO_USERS = {
-    "demo_student": User.Role.STUDENT,
     "demo_assistant": User.Role.ASSISTANT,
 }
 # name: (location, rows, columns, {PC number: problem})
@@ -34,13 +33,11 @@ class Command(BaseCommand):
         if not settings.DEBUG:
             raise CommandError("Demo accounts have a public password. Use DEBUG mode only.")
 
-        users = {}
         for username, role in DEMO_USERS.items():
             user, created = User.objects.get_or_create(username=username, defaults={"role": role})
             if created:
                 user.set_password(DEMO_PASSWORD)
                 user.save()
-            users[username] = user
 
         for name, (location, rows, columns, problems) in DEMO_LABS.items():
             lab, created = Lab.objects.get_or_create(name=name, defaults={"location": location})
@@ -56,6 +53,6 @@ class Command(BaseCommand):
                     report_issue(
                         computer=computer,
                         category=problems[number],
-                        user=users["demo_student"],
+                        visitor="demo",
                     )
         self.stdout.write(self.style.SUCCESS("Demo data is ready."))
