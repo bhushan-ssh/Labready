@@ -9,8 +9,9 @@ practical starts.
 
 ## Status
 
-In development. The database models, repair rules, login and REST API are done.
-The React frontend is not built yet.
+In development. Students can log in, see a map of each lab, report a problem
+and confirm a fix. The lab staff screens, dashboard and QR codes are not built
+yet, so staff actions are only available through the API.
 
 ## How it works
 
@@ -44,8 +45,8 @@ Students only list issues they reported or also have, and never see people's nam
 ## Tech
 
 Python, Django and Django REST Framework. MySQL is the main database, and
-SQLite works as a quick fallback for local development. React is planned for
-the frontend.
+SQLite works as a quick fallback for local development. The frontend uses
+React, React Router and Vite with plain CSS.
 
 ## Run it locally (Windows PowerShell)
 
@@ -59,7 +60,19 @@ python -m venv .venv
 .venv\Scripts\python manage.py runserver
 ```
 
-Then open http://127.0.0.1:8000/admin/
+In a second terminal, start the frontend:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173/. The admin panel is at http://127.0.0.1:8000/admin/
+
+To add sample labs, PCs and problems, run `.venv\Scripts\python manage.py seed_demo`
+in `backend`. It creates `demo_student` and `demo_assistant`, both with the
+password `labready-demo`. It only runs in debug mode.
 
 `setup_mysql.py` needs a running MySQL server. It asks for the MySQL root
 password, creates the database and a limited login, and saves the settings in

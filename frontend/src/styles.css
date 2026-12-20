@@ -1,0 +1,377 @@
+:root {
+  --ink: #17212b;
+  --muted: #566370;
+  --line: #d5dce3;
+  --page: #f3f5f7;
+  --accent: #1b4f8f;
+  --good: #17633a;
+  --good-bg: #d9f0e2;
+  --warn: #7a4b00;
+  --warn-bg: #ffe9b8;
+  --bad: #9b1c1c;
+  --bad-bg: #fbdcdc;
+  color: var(--ink);
+  background: var(--page);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+fieldset {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1.2rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+main {
+  display: grid;
+  gap: 1.25rem;
+  width: min(100% - 2rem, 60rem);
+  margin: 1.5rem auto 3rem;
+}
+
+main > *,
+section {
+  min-width: 0;
+}
+
+section,
+.stack {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem max(1rem, (100% - 60rem) / 2);
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account,
+.actions,
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.account span,
+.user-text {
+  overflow-wrap: anywhere;
+}
+
+.user-text {
+  white-space: pre-wrap;
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.centered {
+  padding: 20vh 1rem;
+  text-align: center;
+}
+
+.card {
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.actions {
+  margin-top: 0.75rem;
+}
+
+/* Forms */
+.login {
+  width: min(100% - 2rem, 24rem);
+  margin-top: 12vh;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+label small {
+  font-weight: 400;
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 0.6rem;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  background: #fff;
+  border: 1px solid #7d8a97;
+  border-radius: 6px;
+}
+
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.5rem;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font-weight: 400;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.choice:has(:checked) {
+  background: #e8f0fa;
+  border-color: var(--accent);
+}
+
+.choice input {
+  width: auto;
+  accent-color: var(--accent);
+}
+
+.button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  background: #fff;
+  border: 1px solid #7d8a97;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: #e8f0fa;
+}
+
+.button.primary {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.button.primary:hover:not(:disabled) {
+  background: #143c6e;
+}
+
+.button.quiet {
+  border-color: transparent;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Conditions and messages */
+.working,
+.confirmed,
+.good {
+  color: var(--good);
+  background: var(--good-bg);
+}
+
+.partial,
+.reported,
+.assigned,
+.in_progress {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.unusable,
+.bad {
+  color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.fixed {
+  color: var(--accent);
+  background: #dbe8f8;
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+}
+
+.tag {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+/* Labs */
+.lab-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+.lab-card {
+  display: grid;
+  gap: 0.4rem;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.lab-card:hover {
+  border-color: var(--accent);
+}
+
+.big {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.bar {
+  display: flex;
+  height: 0.6rem;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.bar span {
+  flex-basis: 0;
+}
+
+.bar .working {
+  background: #2f8f5b;
+}
+
+.bar .partial {
+  background: #e0a526;
+}
+
+.bar .unusable {
+  background: #c93c3c;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-weight: 700;
+  border-radius: 4px;
+}
+
+/* A wide lab scrolls sideways on a phone, so the seats keep their real layout. */
+.map-scroll {
+  padding: 0.25rem;
+  overflow-x: auto;
+}
+
+.map {
+  display: grid;
+  grid-auto-columns: minmax(4.25rem, 1fr);
+  gap: 0.5rem;
+}
+
+.seat {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-height: 4.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+}
+
+.seat:hover {
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+.symbol {
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
