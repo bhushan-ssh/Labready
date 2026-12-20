@@ -1,10 +1,12 @@
 import uuid
+from datetime import timedelta
 
 from django.core.cache import cache
+from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
 from accounts.models import User
-from labs.models import Computer, Lab
+from labs.models import Computer, Lab, Practical
 
 from .models import Issue
 
@@ -210,3 +212,58 @@ class IssueTests(ApiTestCase):
         self.move(self.assistant, issue_id, "in_progress")
         self.move(self.assistant, issue_id, "fixed")
         self.assertEqual((count("?status=open"), count("?status=fixed")), (0, 1))
+
+
+class PracticalTests(ApiTestCase):
+    def create(self, user, **changes):
+        self.client.force_authenticate(user)
+        data = {
+            "title": "Python practical",
+            "lab": self.lab.pk,
+            "starts_at": (timezone.now() + timedelta(days=1)).isoformat(),
+            "students": 30,
+            **changes,
+        }
+        return self.client.post("/api/practicals/", data, format="json")
+
+    def test_readiness_counts_working_pcs_and_lists_the_rest(self):
+        Computer.objects.create(lab=self.lab, label="PC-02", row=1, column=2)
+        self.report(self.student)
+        self.assertEqual(self.create(self.assistant).status_code, 201)
+        self.client.force_authenticate(self.student)
+        practical = self.client.get("/api/practicals/").data[0]
+        self.assertEqual(practical["working"], 1)
+        self.assertEqual([c["label"] for c in practical["to_fix"]], ["PC-01"])
+
+    def test_only_staff_can_add_or_remove(self):
+        self.assertEqual(self.create(self.student).status_code, 403)
+        url = f"/api/practicals/{self.create(self.assistant).data['id']}/"
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.delete(url).status_code, 403)
+        self.client.force_authenticate(self.assistant)
+        self.assertEqual(self.client.delete(url).status_code, 204)
+
+    def test_bad_practicals_are_rejected(self):
+        past = (timezone.now() - timedelta(hours=1)).isoformat()
+        for changes in [{"starts_at": past}, {"students": 0}, {"lab": 9999}, {"title": ""}]:
+            with self.subTest(changes=changes):
+                self.assertEqual(self.create(self.assistant, **changes).status_code, 400)
+
+    def test_open_issues_needed_soonest_come_first(self):
+        now = timezone.now()
+        pcs = {}
+        for name in ["Later", "Soon", "None"]:
+            lab = Lab.objects.create(name=name)
+            pcs[name] = Computer.objects.create(lab=lab, label="PC-01", row=1, column=1)
+        for name, days in [("Later", 5), ("Soon", 1), ("Soon", 9), ("None", -1)]:
+            Practical.objects.create(
+                lab=pcs[name].lab, title=name, starts_at=now + timedelta(days=days), students=10
+            )
+        self.client.force_authenticate(self.assistant)
+        for pc in pcs.values():
+            self.client.post(
+                "/api/issues/", {"computer": pc.qr_token, "category": "no_os"}, format="json"
+            )
+        issues = self.client.get("/api/issues/?status=open").data["results"]
+        self.assertEqual([i["computer"]["lab"] for i in issues], ["Soon", "Later", "None"])
+        self.assertIsNone(issues[2]["needed_at"])

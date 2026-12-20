@@ -41,11 +41,19 @@ export function get(path, signal) {
   return request(path, { signal })
 }
 
-export async function post(path, body = {}) {
+async function change(method, path, body) {
   if (!getCsrfToken()) await request('/auth/csrf/')
   return request(path, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
     body: JSON.stringify(body),
   })
+}
+
+export function post(path, body = {}) {
+  return change('POST', path, body)
+}
+
+export function remove(path) {
+  return change('DELETE', path)
 }

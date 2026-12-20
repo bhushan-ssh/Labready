@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { CATEGORIES, STATUSES, formatDate } from './labels.js'
+import { CATEGORIES, OPEN_STATUSES, STATUSES, formatDate } from './labels.js'
 
 /** One problem. Names and history only appear when the API includes them. */
 export default function IssueCard({ issue, showComputer = false, children }) {
@@ -27,6 +27,11 @@ export default function IssueCard({ issue, showComputer = false, children }) {
         {issue.also_affected > 0 && ` · ${issue.also_affected} more had this`}
         {issue.assigned_to && ` · Assigned to ${issue.assigned_to}`}
       </p>
+      {issue.needed_at && OPEN_STATUSES.includes(issue.status) && (
+        <p>
+          <strong>Needed for a practical:</strong> {formatDate(issue.needed_at)}
+        </p>
+      )}
       {issue.updates && (
         <details>
           <summary>History</summary>

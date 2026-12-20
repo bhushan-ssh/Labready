@@ -1,8 +1,9 @@
 from django.contrib import admin
 
-from .models import Computer, Lab
+from .models import Computer, Lab, Practical
 
 admin.site.register(Lab)
+admin.site.register(Practical)
 
 
 @admin.register(Computer)

@@ -33,6 +33,7 @@ class IssueSerializer(StaffOnlyFieldsMixin, serializers.ModelSerializer):
     category_label = serializers.CharField(source="get_category_display")
     computer = serializers.SerializerMethodField()
     also_affected = serializers.IntegerField()
+    needed_at = serializers.DateTimeField()
     reported_by = serializers.CharField(source="reported_by.username")
     assigned_to = serializers.CharField(source="assigned_to.username", default=None)
 
@@ -46,6 +47,7 @@ class IssueSerializer(StaffOnlyFieldsMixin, serializers.ModelSerializer):
             "description",
             "status",
             "also_affected",
+            "needed_at",
             "created_at",
             "fixed_at",
             "reported_by",

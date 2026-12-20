@@ -1,6 +1,8 @@
 import uuid
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 
 class Lab(models.Model):
@@ -47,3 +49,27 @@ class Computer(models.Model):
         if open_categories & BLOCKING_CATEGORIES:
             return self.Condition.UNUSABLE
         return self.Condition.PARTIAL if open_categories else self.Condition.WORKING
+
+
+class PracticalQuerySet(models.QuerySet):
+    def upcoming(self):
+        return self.filter(starts_at__gte=timezone.now())
+
+
+class Practical(models.Model):
+    """A class that needs working PCs at a certain time."""
+
+    lab = models.ForeignKey(Lab, on_delete=models.CASCADE, related_name="practicals")
+    title = models.CharField(max_length=100)
+    starts_at = models.DateTimeField(db_index=True)
+    students = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(500)]
+    )
+
+    objects = PracticalQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["starts_at", "id"]
+
+    def __str__(self):
+        return f"{self.title} in {self.lab}"

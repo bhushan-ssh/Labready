@@ -6,11 +6,11 @@ export function useSend(reload) {
   const [message, setMessage] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  async function send(path, body, success) {
+  async function run(action, success) {
     setBusy(true)
     setMessage(null)
     try {
-      await post(path, body)
+      await action()
       setMessage({ type: 'good', text: success })
       return true
     } catch (err) {
@@ -22,5 +22,7 @@ export function useSend(reload) {
     }
   }
 
-  return { send, busy, message }
+  const send = (path, body, success) => run(() => post(path, body), success)
+
+  return { run, send, busy, message }
 }

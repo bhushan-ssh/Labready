@@ -22,6 +22,8 @@ export const STATUSES = {
   confirmed: 'Confirmed working',
 }
 
+export const OPEN_STATUSES = ['reported', 'assigned', 'in_progress']
+
 export function formatDate(value) {
   return new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
 }

@@ -11,7 +11,9 @@ practical starts.
 
 In development. Students can log in, see a map of each lab, report a problem
 and confirm a fix. Lab staff can filter problems, assign them, record repairs
-and print a QR code for each PC. The dashboard is not built yet.
+and print a QR code for each PC. They can also add upcoming
+practicals to see whether a lab has enough working PCs, and problems in those labs
+move to the top of the repair list. The dashboard is not built yet.
 
 ## How it works
 
@@ -36,6 +38,8 @@ so POST requests must send the CSRF token in the `X-CSRFToken` header.
 | GET | `/api/labs/` | Labs with counts of working and broken PCs |
 | GET | `/api/labs/<id>/` | Lab map with each PC's condition |
 | GET | `/api/labs/<id>/qr-codes/` | QR codes for every PC in a lab (staff only) |
+| GET, POST | `/api/practicals/` | Upcoming practicals with lab readiness; adding is staff only |
+| DELETE | `/api/practicals/<id>/` | Remove a practical (staff only) |
 | GET | `/api/computers/<qr_token>/` | One PC with its open and past issues |
 | GET | `/api/issues/` | Issues; filter by `status` (or `open`), `category`, `lab` or `mine` |
 | POST | `/api/issues/` | Report an issue, or join one that is already open |

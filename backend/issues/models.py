@@ -1,16 +1,22 @@
 from django.conf import settings
 from django.db import models
 
-from labs.models import Computer
+from labs.models import Computer, Practical
 
 
 class IssueQuerySet(models.QuerySet):
     def for_display(self):
         """Load everything the API shows about an issue in a fixed number of queries."""
+        next_practical = Practical.objects.upcoming().filter(
+            lab=models.OuterRef("computer__lab")
+        )
         return (
             self.select_related("computer__lab", "reported_by", "assigned_to")
             .prefetch_related("updates__changed_by")
-            .annotate(also_affected=models.Count("confirmations"))
+            .annotate(
+                also_affected=models.Count("confirmations"),
+                needed_at=models.Subquery(next_practical.values("starts_at")[:1]),
+            )
             .order_by("-created_at", "-id")
         )
 

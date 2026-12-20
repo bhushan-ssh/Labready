@@ -6,6 +6,7 @@ import IssuesPage from './pages/IssuesPage.jsx'
 import LabMapPage from './pages/LabMapPage.jsx'
 import LabsPage from './pages/LabsPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import PracticalsPage from './pages/PracticalsPage.jsx'
 import QrCodesPage from './pages/QrCodesPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
 
@@ -31,14 +32,13 @@ function Layout() {
         <Link to="/" className="brand">
           LabReady
         </Link>
-        {user.is_lab_staff && (
-          <nav className="nav" aria-label="Main">
-            <NavLink to="/" end>
-              Labs
-            </NavLink>
-            <NavLink to="/issues">Problems</NavLink>
-          </nav>
-        )}
+        <nav className="nav" aria-label="Main">
+          <NavLink to="/" end>
+            Labs
+          </NavLink>
+          <NavLink to="/practicals">Practicals</NavLink>
+          {user.is_lab_staff && <NavLink to="/issues">Problems</NavLink>}
+        </nav>
         <div className="account">
           <span>{user.first_name || user.username}</span>
           <button type="button" className="button quiet" onClick={handleLogout}>
@@ -80,6 +80,7 @@ export default function App() {
         <Route index element={<LabsPage />} />
         <Route path="/labs/:labId" element={<LabMapPage />} />
         <Route path="/labs/:labId/qr" element={<QrCodesPage />} />
+        <Route path="/practicals" element={<PracticalsPage />} />
         <Route path="/issues" element={<IssuesPage />} />
         <Route path="/pc/:qrToken" element={<ComputerPage />} />
         <Route path="*" element={<h1>Page not found</h1>} />

@@ -3,6 +3,7 @@ from django.conf import settings
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -10,8 +11,13 @@ from accounts.permissions import IsLabStaff
 from issues.models import OPEN_STATUSES, Issue
 from issues.serializers import IssueDetailSerializer
 
-from .models import Computer, Lab
-from .serializers import ComputerSerializer, LabMapSerializer, LabSerializer
+from .models import Computer, Lab, Practical
+from .serializers import (
+    ComputerSerializer,
+    LabMapSerializer,
+    LabSerializer,
+    PracticalSerializer,
+)
 
 PAST_ISSUES_SHOWN = 20
 
@@ -24,12 +30,15 @@ def qr_modules(text):
     return ["".join("1" if dark else "0" for dark in row) for row in code.get_matrix()]
 
 
+def open_issues(path):
+    return Prefetch(
+        f"{path}__issues", queryset=Issue.objects.filter(status__in=OPEN_STATUSES)
+    )
+
+
 def labs_with_open_issues():
     """Load PCs and their open issues up front, not with one query per PC."""
-    return Lab.objects.prefetch_related(
-        "computers",
-        Prefetch("computers__issues", queryset=Issue.objects.filter(status__in=OPEN_STATUSES)),
-    )
+    return Lab.objects.prefetch_related("computers", open_issues("computers"))
 
 
 class LabListView(generics.ListAPIView):
@@ -45,6 +54,33 @@ class LabMapView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return labs_with_open_issues()
+
+
+class StaffCanChangeMixin:
+    """Everyone logged in can read. Only lab staff can make changes."""
+
+    def get_permissions(self):
+        if self.request.method in SAFE_METHODS:
+            return super().get_permissions()
+        return [IsLabStaff()]
+
+
+class PracticalListView(StaffCanChangeMixin, generics.ListCreateAPIView):
+    """Upcoming practicals, each with how ready its lab is right now."""
+
+    serializer_class = PracticalSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return (
+            Practical.objects.upcoming()
+            .select_related("lab")
+            .prefetch_related("lab__computers", open_issues("lab__computers"))
+        )
+
+
+class PracticalView(StaffCanChangeMixin, generics.DestroyAPIView):
+    queryset = Practical.objects.all()
 
 
 class LabQrCodesView(APIView):

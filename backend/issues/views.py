@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
@@ -40,7 +40,10 @@ class IssueListView(generics.ListAPIView):
 
         wanted = filters.validated_data
         if wanted.get("status") == "open":
-            issues = issues.filter(status__in=OPEN_STATUSES)
+            # Labs with the next practical come first.
+            issues = issues.filter(status__in=OPEN_STATUSES).order_by(
+                F("needed_at").asc(nulls_last=True), "-created_at", "-id"
+            )
         elif "status" in wanted:
             issues = issues.filter(status=wanted["status"])
         if "category" in wanted:
