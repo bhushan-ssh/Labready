@@ -45,6 +45,13 @@ ALLOWED_HOSTS = [
 # The public address printed in QR codes. Empty means the address in use.
 SITE_URL = os.environ.get("SITE_URL", "").rstrip("/")
 
+# Students can sign up only with these email domains. Empty closes sign-up.
+SIGNUP_EMAIL_DOMAINS = [
+    d.strip().lower()
+    for d in os.environ.get("SIGNUP_EMAIL_DOMAINS", "").split(",")
+    if d.strip()
+]
+
 
 # Application definition
 
@@ -181,5 +188,5 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 25,
-    "DEFAULT_THROTTLE_RATES": {"login": "10/min"},
+    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "signup": "200/hour"},
 }

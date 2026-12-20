@@ -36,10 +36,18 @@ export function AuthProvider({ children }) {
     setUser(await post('/auth/login/', { username, password }))
   }
 
+  async function signup(details) {
+    setUser(await post('/auth/signup/', details))
+  }
+
   async function logout() {
     await post('/auth/logout/')
     setUser(null)
   }
 
-  return <AuthContext value={{ user, status, refresh, login, logout }}>{children}</AuthContext>
+  return (
+    <AuthContext value={{ user, status, refresh, login, signup, logout }}>
+      {children}
+    </AuthContext>
+  )
 }

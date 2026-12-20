@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 import { useAuth } from '../auth.jsx'
 
 export default function LoginPage() {
@@ -45,6 +45,12 @@ export default function LoginPage() {
           {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>
+      <p>
+        New here?{' '}
+        <Link to="/signup" state={location.state}>
+          Create a student account
+        </Link>
+      </p>
     </main>
   )
 }

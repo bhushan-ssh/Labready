@@ -22,13 +22,14 @@ and print a QR code for each PC. The dashboard is not built yet.
 
 ## API
 
-All endpoints need login except `csrf` and `login`. Login uses Django sessions,
+All endpoints need login except `csrf`, `login` and `signup`. Login uses Django sessions,
 so POST requests must send the CSRF token in the `X-CSRFToken` header.
 
 | Method | URL | Purpose |
 |---|---|---|
 | GET | `/api/auth/csrf/` | Get the CSRF cookie |
 | POST | `/api/auth/login/` | Log in |
+| GET, POST | `/api/auth/signup/` | Check if sign-up is open, or create a student account |
 | POST | `/api/auth/logout/` | Log out |
 | GET | `/api/auth/me/` | Current user and role |
 | GET | `/api/staff/` | People who can be assigned issues (staff only) |
@@ -70,6 +71,9 @@ npm run dev
 ```
 
 Then open http://localhost:5173/. The admin panel is at http://127.0.0.1:8000/admin/
+
+Student sign-up is closed until `SIGNUP_EMAIL_DOMAINS` is set in `backend/.env`.
+Email addresses are not verified yet, so this only discourages outside sign-ups.
 
 To add sample labs, PCs and problems, run `.venv\Scripts\python manage.py seed_demo`
 in `backend`. It creates `demo_student` and `demo_assistant`, both with the

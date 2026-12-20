@@ -1,17 +1,23 @@
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.db.models import Q
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import generics, status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import SimpleRateThrottle
+from rest_framework.throttling import AnonRateThrottle, SimpleRateThrottle
 from rest_framework.views import APIView
 
 from .models import User
 from .permissions import IsLabStaff
-from .serializers import CurrentUserSerializer, LoginSerializer, StaffSerializer
+from .serializers import (
+    CurrentUserSerializer,
+    LoginSerializer,
+    SignupSerializer,
+    StaffSerializer,
+)
 
 
 class LoginThrottle(SimpleRateThrottle):
@@ -54,6 +60,34 @@ class LoginView(APIView):
             raise ValidationError({"detail": "Incorrect username or password."})
         login(request, user)
         return Response(CurrentUserSerializer(user).data)
+
+
+class SignupThrottle(AnonRateThrottle):
+    """High enough for several classes signing up from one college address."""
+
+    scope = "signup"
+
+    def allow_request(self, request, view):
+        return request.method != "POST" or super().allow_request(request, view)
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class SignupView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [SignupThrottle]
+
+    def get(self, request):
+        domains = settings.SIGNUP_EMAIL_DOMAINS
+        return Response({"open": bool(domains), "email_domains": domains})
+
+    def post(self, request):
+        if not settings.SIGNUP_EMAIL_DOMAINS:
+            raise PermissionDenied("Sign-up is closed. Ask the lab staff for an account.")
+        serializer = SignupSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        login(request, user)
+        return Response(CurrentUserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
 class LogoutView(APIView):

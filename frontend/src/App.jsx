@@ -7,6 +7,7 @@ import LabMapPage from './pages/LabMapPage.jsx'
 import LabsPage from './pages/LabsPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import QrCodesPage from './pages/QrCodesPage.jsx'
+import SignupPage from './pages/SignupPage.jsx'
 
 function Layout() {
   const { user, logout } = useAuth()
@@ -74,6 +75,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
       <Route element={<Layout />}>
         <Route index element={<LabsPage />} />
         <Route path="/labs/:labId" element={<LabMapPage />} />
