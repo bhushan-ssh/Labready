@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Local data and secrets
+.env
+*.sqlite3
+media/
+
+# Frontend
+node_modules/
+dist/
+
+# Personal documents (resume, job descriptions)
+*.pdf
