@@ -43,9 +43,9 @@ Students only list issues they reported or also have, and never see people's nam
 
 ## Tech
 
-Python, Django and Django REST Framework. SQLite is the default for local
-development. MySQL settings are included but not tested yet. React is planned
-for the frontend.
+Python, Django and Django REST Framework. MySQL is the main database, and
+SQLite works as a quick fallback for local development. React is planned for
+the frontend.
 
 ## Run it locally (Windows PowerShell)
 
@@ -53,12 +53,17 @@ for the frontend.
 cd backend
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-$env:DJANGO_DEBUG = "true"
+.venv\Scripts\python scripts\setup_mysql.py
 .venv\Scripts\python manage.py migrate
 .venv\Scripts\python manage.py createsuperuser
 .venv\Scripts\python manage.py runserver
 ```
 
 Then open http://127.0.0.1:8000/admin/
+
+`setup_mysql.py` needs a running MySQL server. It asks for the MySQL root
+password, creates the database and a limited login, and saves the settings in
+`backend/.env`. To use SQLite instead, skip it, copy `.env.example` to `.env`
+and leave `DB_NAME` empty.
 
 Run the tests with `.venv\Scripts\python manage.py test`.
