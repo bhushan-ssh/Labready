@@ -1,0 +1,188 @@
+import uuid
+
+from django.core.cache import cache
+from rest_framework.test import APIClient, APITestCase
+
+from accounts.models import User
+from labs.models import Computer, Lab
+
+from .models import Issue
+
+PASSWORD = "only-for-automated-tests"
+
+
+class ApiTestCase(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.student = User.objects.create_user("student", password=PASSWORD)
+        cls.other = User.objects.create_user("student2", password=PASSWORD)
+        cls.assistant = User.objects.create_user(
+            "assistant", password=PASSWORD, role=User.Role.ASSISTANT
+        )
+        cls.lab = Lab.objects.create(name="Lab 1")
+        cls.pc = Computer.objects.create(lab=cls.lab, label="PC-01", row=1, column=1)
+
+    def setUp(self):
+        cache.clear()  # Login attempts are counted in the cache.
+
+    def report(self, user, category="no_power", **extra):
+        self.client.force_authenticate(user)
+        return self.client.post(
+            "/api/issues/",
+            {"computer": self.pc.qr_token, "category": category, **extra},
+            format="json",
+        )
+
+    def move(self, user, issue_id, new_status, **extra):
+        self.client.force_authenticate(user)
+        return self.client.post(
+            f"/api/issues/{issue_id}/status/", {"status": new_status, **extra}, format="json"
+        )
+
+
+class LoginTests(ApiTestCase):
+    def login(self, client, password=PASSWORD, username="student", **headers):
+        return client.post(
+            "/api/auth/login/",
+            {"username": username, "password": password},
+            format="json",
+            **headers,
+        )
+
+    def test_login_me_logout(self):
+        self.assertEqual(self.login(self.client).status_code, 200)
+        me = self.client.get("/api/auth/me/")
+        self.assertEqual(me.data["role"], "student")
+        self.assertNotIn("password", me.data)
+        self.assertEqual(self.client.post("/api/auth/logout/").status_code, 204)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 403)
+
+    def test_wrong_password(self):
+        self.assertEqual(self.login(self.client, "wrong").status_code, 400)
+
+    def test_login_requires_csrf_token(self):
+        client = APIClient(enforce_csrf_checks=True)
+        self.assertEqual(self.login(client).status_code, 403)
+        client.get("/api/auth/csrf/")
+        token = client.cookies["csrftoken"].value
+        self.assertEqual(self.login(client, HTTP_X_CSRFTOKEN=token).status_code, 200)
+
+    def test_repeated_failures_block_only_that_username(self):
+        for _ in range(10):
+            self.login(self.client, "wrong")
+        self.assertEqual(self.login(self.client).status_code, 429)
+        self.assertEqual(self.login(self.client, username="student2").status_code, 200)
+
+    def test_everything_else_needs_login(self):
+        for url in [
+            "/api/auth/me/",
+            "/api/staff/",
+            "/api/labs/",
+            f"/api/labs/{self.lab.pk}/",
+            f"/api/computers/{self.pc.qr_token}/",
+            "/api/issues/",
+        ]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 403)
+
+
+class LabTests(ApiTestCase):
+    def test_map_and_counts_follow_issues(self):
+        self.report(self.student)
+        lab = self.client.get(f"/api/labs/{self.lab.pk}/").data
+        self.assertEqual(lab["computers"][0]["condition"], "unusable")
+        self.assertEqual(lab["counts"], {"working": 0, "partial": 0, "unusable": 1})
+
+    def test_map_queries_do_not_grow_with_pcs(self):
+        for n in range(2, 32):
+            Computer.objects.create(lab=self.lab, label=f"PC-{n:02}", row=n, column=1)
+        self.client.force_authenticate(self.student)
+        with self.assertNumQueries(3):  # lab, PCs, open issues
+            self.client.get(f"/api/labs/{self.lab.pk}/")
+
+    def test_pc_page_separates_open_and_past_issues(self):
+        issue_id = self.report(self.student).data["id"]
+        url = f"/api/computers/{self.pc.qr_token}/"
+        self.assertEqual(len(self.client.get(url).data["open_issues"]), 1)
+        self.move(self.assistant, issue_id, "assigned", assigned_to=self.assistant.pk)
+        self.move(self.assistant, issue_id, "in_progress")
+        self.move(self.assistant, issue_id, "fixed")
+        page = self.client.get(url).data
+        self.assertEqual((len(page["open_issues"]), len(page["past_issues"])), (0, 1))
+        self.assertEqual(page["condition"], "working")
+
+    def test_unknown_pc(self):
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get(f"/api/computers/{uuid.uuid4()}/").status_code, 404)
+
+
+class IssueTests(ApiTestCase):
+    def test_second_report_becomes_i_have_this_too(self):
+        first = self.report(self.student)
+        second = self.report(self.other)
+        self.assertEqual((first.status_code, second.status_code), (201, 200))
+        self.assertEqual(second.data["id"], first.data["id"])
+        self.assertEqual(second.data["also_affected"], 1)
+
+    def test_bad_reports_are_rejected(self):
+        self.assertEqual(self.report(self.student, "nonsense").status_code, 400)
+        self.assertEqual(self.report(self.student, "other").status_code, 400)
+        self.assertEqual(
+            self.report(self.student, "other", description="Broken chair").status_code, 201
+        )
+
+    def test_repair_flow(self):
+        issue_id = self.report(self.student).data["id"]
+        steps = [
+            (self.assistant, "assigned", {"assigned_to": self.assistant.pk}),
+            (self.assistant, "in_progress", {}),
+            (self.assistant, "fixed", {"note": "Replaced power cable"}),
+            (self.student, "confirmed", {}),
+        ]
+        for user, new_status, extra in steps:
+            response = self.move(user, issue_id, new_status, **extra)
+            self.assertEqual(response.status_code, 200, response.data)
+            self.assertEqual(response.data["status"], new_status)
+        self.assertEqual(len(response.data["updates"]), 5)
+
+    def test_student_cannot_do_staff_actions(self):
+        issue_id = self.report(self.student).data["id"]
+        response = self.move(
+            self.student, issue_id, "assigned", assigned_to=self.assistant.pk
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.client.get("/api/staff/").status_code, 403)
+        self.assertEqual(Issue.objects.get(pk=issue_id).status, "reported")
+
+    def test_skipping_steps_gives_a_clear_error(self):
+        issue_id = self.report(self.student).data["id"]
+        response = self.move(self.assistant, issue_id, "fixed")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Cannot move", response.data["detail"])
+
+    def test_names_are_hidden_from_students(self):
+        issue_id = self.report(self.student).data["id"]
+        url = f"/api/issues/{issue_id}/"
+        self.client.force_authenticate(self.other)
+        seen = self.client.get(url).data
+        self.assertNotIn("reported_by", seen)
+        self.assertNotIn("assigned_to", seen)
+        self.assertNotIn("changed_by", seen["updates"][0])
+        self.client.force_authenticate(self.assistant)
+        self.assertEqual(self.client.get(url).data["reported_by"], "student")
+
+    def test_issue_list_by_role_and_filter(self):
+        self.report(self.student)
+
+        def count(user, query=""):
+            self.client.force_authenticate(user)
+            return self.client.get(f"/api/issues/{query}").data["count"]
+
+        self.assertEqual(count(self.student), 1)
+        self.assertEqual(count(self.other), 0)
+        self.assertEqual(count(self.assistant), 1)
+        self.assertEqual(count(self.assistant, "?status=fixed"), 0)
+        self.assertEqual(count(self.assistant, f"?lab={self.lab.pk}&category=no_power"), 1)
+        self.report(self.other)
+        self.assertEqual(count(self.other), 1)
+        self.assertEqual(self.client.get("/api/issues/?lab=abc").status_code, 400)

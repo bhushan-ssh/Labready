@@ -4,6 +4,17 @@ from django.db import models
 from labs.models import Computer
 
 
+class IssueQuerySet(models.QuerySet):
+    def for_display(self):
+        """Load everything the API shows about an issue in a fixed number of queries."""
+        return (
+            self.select_related("computer__lab", "reported_by", "assigned_to")
+            .prefetch_related("updates__changed_by")
+            .annotate(also_affected=models.Count("confirmations"))
+            .order_by("-created_at", "-id")
+        )
+
+
 class Issue(models.Model):
     class Category(models.TextChoices):
         NO_POWER = "no_power", "Won't turn on"
@@ -41,6 +52,8 @@ class Issue(models.Model):
     # Filled only while the issue is open, so the database itself blocks duplicates.
     # MySQL has no conditional unique constraints, but allows many NULLs here.
     open_key = models.CharField(max_length=80, null=True, unique=True, editable=False)
+
+    objects = IssueQuerySet.as_manager()
 
     class Meta:
         ordering = ["-created_at"]

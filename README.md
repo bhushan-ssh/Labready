@@ -9,8 +9,8 @@ practical starts.
 
 ## Status
 
-In development. The database models and repair rules are done. The REST API and
-React frontend are not built yet.
+In development. The database models, repair rules, login and REST API are done.
+The React frontend is not built yet.
 
 ## How it works
 
@@ -18,6 +18,28 @@ React frontend are not built yet.
 - Reporting a problem that is already open counts as "I have this too".
 - Issues move through Reported, Assigned, In progress, Fixed and Confirmed, and can be reopened.
 - Every status change is saved in the issue's history.
+
+## API
+
+All endpoints need login except `csrf` and `login`. Login uses Django sessions,
+so POST requests must send the CSRF token in the `X-CSRFToken` header.
+
+| Method | URL | Purpose |
+|---|---|---|
+| GET | `/api/auth/csrf/` | Get the CSRF cookie |
+| POST | `/api/auth/login/` | Log in |
+| POST | `/api/auth/logout/` | Log out |
+| GET | `/api/auth/me/` | Current user and role |
+| GET | `/api/staff/` | People who can be assigned issues (staff only) |
+| GET | `/api/labs/` | Labs with counts of working and broken PCs |
+| GET | `/api/labs/<id>/` | Lab map with each PC's condition |
+| GET | `/api/computers/<qr_token>/` | One PC with its open and past issues |
+| GET | `/api/issues/` | Issues; filter by `status`, `category` or `lab` |
+| POST | `/api/issues/` | Report an issue, or join one that is already open |
+| GET | `/api/issues/<id>/` | One issue with its history |
+| POST | `/api/issues/<id>/status/` | Move an issue to its next status |
+
+Students only list issues they reported or also have, and never see people's names.
 
 ## Tech
 
