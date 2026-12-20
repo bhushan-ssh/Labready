@@ -78,9 +78,9 @@ section,
 
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 0.25rem 1.25rem;
   padding: 0.6rem max(1rem, (100% - 60rem) / 2);
   background: #fff;
   border-bottom: 1px solid var(--line);
@@ -156,6 +156,7 @@ label small {
 }
 
 input,
+select,
 textarea {
   width: 100%;
   padding: 0.6rem;
@@ -240,6 +241,60 @@ legend {
 .button:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+.nav {
+  display: flex;
+  gap: 1rem;
+}
+
+.nav a {
+  padding: 0.5rem 0;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.nav .active {
+  color: var(--ink);
+  font-weight: 600;
+  border-color: var(--accent);
+}
+
+.account {
+  margin-left: auto;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.filters .choice {
+  background: #fff;
+}
+
+.actions.inline {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+.grow {
+  flex: 1 1 16rem;
+}
+
+summary {
+  padding: 0.4rem 0;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.history {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
 }
 
 /* Conditions and messages */
@@ -374,4 +429,9 @@ legend {
 .symbol {
   font-size: 1.2rem;
   line-height: 1.2;
+}
+
+/* The empty message area stays in the page for screen readers, without a gap. */
+main > [role='status']:empty {
+  position: absolute;
 }

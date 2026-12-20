@@ -1,26 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { post } from '../api.js'
-import { CATEGORIES, CONDITIONS, STATUSES, formatDate } from '../labels.js'
+import { useAuth } from '../auth.jsx'
+import IssueCard from '../IssueCard.jsx'
+import { CATEGORIES, CONDITIONS } from '../labels.js'
 import LoadState from '../LoadState.jsx'
+import Message from '../Message.jsx'
+import StaffActions from '../StaffActions.jsx'
 import { useApi } from '../useApi.js'
-
-function Issue({ issue, children }) {
-  return (
-    <li className="card">
-      <div className="title-row">
-        <h3>{CATEGORIES[issue.category]}</h3>
-        <span className={`tag ${issue.status}`}>{STATUSES[issue.status]}</span>
-      </div>
-      {issue.description && <p className="user-text">{issue.description}</p>}
-      <p className="muted">
-        {formatDate(issue.created_at)}
-        {issue.also_affected > 0 && ` · ${issue.also_affected} more had this`}
-      </p>
-      {children}
-    </li>
-  )
-}
+import { useSend } from '../useSend.js'
 
 function ReportForm({ openCategories, busy, onReport }) {
   const [category, setCategory] = useState('')
@@ -81,26 +68,11 @@ function ReportForm({ openCategories, busy, onReport }) {
 }
 
 function ComputerDetails({ qrToken }) {
+  const { user } = useAuth()
   const { data: pc, error, reload } = useApi(`/computers/${qrToken}/`)
-  const [message, setMessage] = useState(null)
-  const [busy, setBusy] = useState(false)
+  const { data: staff } = useApi(user.is_lab_staff ? '/staff/' : null)
+  const { send, busy, message } = useSend(reload)
   if (!pc) return <LoadState error={error} onRetry={reload} />
-
-  async function send(path, body, success) {
-    setBusy(true)
-    setMessage(null)
-    try {
-      await post(path, body)
-      setMessage({ type: 'good', text: success })
-      return true
-    } catch (err) {
-      setMessage({ type: 'bad', text: err.message })
-      return false
-    } finally {
-      setBusy(false)
-      reload() // Someone else may have changed this PC too.
-    }
-  }
 
   const changeStatus = (issue, status, success) =>
     send(`/issues/${issue.id}/status/`, { status }, success)
@@ -114,16 +86,18 @@ function ComputerDetails({ qrToken }) {
           {CONDITIONS[pc.condition].symbol} {CONDITIONS[pc.condition].label}
         </span>
       </div>
-      <div role="status">
-        {message && <p className={`notice ${message.type}`}>{message.text}</p>}
-      </div>
+      <Message message={message} />
 
       {pc.open_issues.length > 0 && (
         <section>
           <h2>Open problems</h2>
           <ul className="stack">
             {pc.open_issues.map((issue) => (
-              <Issue key={issue.id} issue={issue} />
+              <IssueCard key={issue.id} issue={issue}>
+                {user.is_lab_staff && (
+                  <StaffActions issue={issue} staff={staff} busy={busy} send={send} />
+                )}
+              </IssueCard>
             ))}
           </ul>
         </section>
@@ -149,7 +123,7 @@ function ComputerDetails({ qrToken }) {
           <h2>Past problems</h2>
           <ul className="stack">
             {pc.past_issues.map((issue) => (
-              <Issue key={issue.id} issue={issue}>
+              <IssueCard key={issue.id} issue={issue}>
                 {issue.status === 'fixed' && (
                   <div className="actions">
                     <button
@@ -170,7 +144,7 @@ function ComputerDetails({ qrToken }) {
                     </button>
                   </div>
                 )}
-              </Issue>
+              </IssueCard>
             ))}
           </ul>
         </section>

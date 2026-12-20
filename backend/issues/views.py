@@ -6,7 +6,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Issue, IssueConfirmation
+from .models import OPEN_STATUSES, Issue, IssueConfirmation
 from .serializers import (
     IssueDetailSerializer,
     IssueFilterSerializer,
@@ -38,13 +38,17 @@ class IssueListView(generics.ListAPIView):
             confirmed = IssueConfirmation.objects.filter(issue=OuterRef("pk"), user=user)
             issues = issues.filter(Q(reported_by=user) | Exists(confirmed))
 
-        for name, lookup in {
-            "status": "status",
-            "category": "category",
-            "lab": "computer__lab_id",
-        }.items():
-            if name in filters.validated_data:
-                issues = issues.filter(**{lookup: filters.validated_data[name]})
+        wanted = filters.validated_data
+        if wanted.get("status") == "open":
+            issues = issues.filter(status__in=OPEN_STATUSES)
+        elif "status" in wanted:
+            issues = issues.filter(status=wanted["status"])
+        if "category" in wanted:
+            issues = issues.filter(category=wanted["category"])
+        if "lab" in wanted:
+            issues = issues.filter(computer__lab_id=wanted["lab"])
+        if wanted["mine"]:
+            issues = issues.filter(assigned_to=user)
         return issues
 
     def post(self, request):

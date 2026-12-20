@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
 import { useAuth } from './auth.jsx'
 import ComputerPage from './pages/ComputerPage.jsx'
+import IssuesPage from './pages/IssuesPage.jsx'
 import LabMapPage from './pages/LabMapPage.jsx'
 import LabsPage from './pages/LabsPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
@@ -28,6 +29,14 @@ function Layout() {
         <Link to="/" className="brand">
           LabReady
         </Link>
+        {user.is_lab_staff && (
+          <nav className="nav" aria-label="Main">
+            <NavLink to="/" end>
+              Labs
+            </NavLink>
+            <NavLink to="/issues">Problems</NavLink>
+          </nav>
+        )}
         <div className="account">
           <span>{user.first_name || user.username}</span>
           <button type="button" className="button quiet" onClick={handleLogout}>
@@ -67,6 +76,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<LabsPage />} />
         <Route path="/labs/:labId" element={<LabMapPage />} />
+        <Route path="/issues" element={<IssuesPage />} />
         <Route path="/pc/:qrToken" element={<ComputerPage />} />
         <Route path="*" element={<h1>Page not found</h1>} />
       </Route>

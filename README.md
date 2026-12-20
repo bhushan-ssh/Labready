@@ -10,8 +10,8 @@ practical starts.
 ## Status
 
 In development. Students can log in, see a map of each lab, report a problem
-and confirm a fix. The lab staff screens, dashboard and QR codes are not built
-yet, so staff actions are only available through the API.
+and confirm a fix. Lab staff can filter problems, assign them and record repairs.
+The dashboard and QR codes are not built yet.
 
 ## How it works
 
@@ -35,7 +35,7 @@ so POST requests must send the CSRF token in the `X-CSRFToken` header.
 | GET | `/api/labs/` | Labs with counts of working and broken PCs |
 | GET | `/api/labs/<id>/` | Lab map with each PC's condition |
 | GET | `/api/computers/<qr_token>/` | One PC with its open and past issues |
-| GET | `/api/issues/` | Issues; filter by `status`, `category` or `lab` |
+| GET | `/api/issues/` | Issues; filter by `status` (or `open`), `category`, `lab` or `mine` |
 | POST | `/api/issues/` | Report an issue, or join one that is already open |
 | GET | `/api/issues/<id>/` | One issue with its history |
 | POST | `/api/issues/<id>/status/` | Move an issue to its next status |

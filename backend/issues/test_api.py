@@ -186,3 +186,17 @@ class IssueTests(ApiTestCase):
         self.report(self.other)
         self.assertEqual(count(self.other), 1)
         self.assertEqual(self.client.get("/api/issues/?lab=abc").status_code, 400)
+
+    def test_open_and_mine_filters(self):
+        issue_id = self.report(self.student).data["id"]
+
+        def count(query):
+            self.client.force_authenticate(self.assistant)
+            return self.client.get(f"/api/issues/{query}").data["count"]
+
+        self.assertEqual((count("?status=open"), count("?mine=true")), (1, 0))
+        self.move(self.assistant, issue_id, "assigned", assigned_to=self.assistant.pk)
+        self.assertEqual((count("?status=open"), count("?mine=true")), (1, 1))
+        self.move(self.assistant, issue_id, "in_progress")
+        self.move(self.assistant, issue_id, "fixed")
+        self.assertEqual((count("?status=open"), count("?status=fixed")), (0, 1))

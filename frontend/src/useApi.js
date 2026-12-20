@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { get } from './api.js'
 
-/** Load data from the API. reload() refreshes it while keeping the old data visible. */
+/**
+ * Load data from the API. reload() refreshes it while keeping the old data visible.
+ * Pass null as the path to load nothing.
+ */
 export function useApi(path) {
   const [state, setState] = useState({ path, data: null, error: null })
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
+    if (path === null) return
     const controller = new AbortController()
     get(path, controller.signal)
       .then((data) => setState({ path, data, error: null }))

@@ -92,6 +92,10 @@ class StatusChangeSerializer(serializers.Serializer):
 
 
 class IssueFilterSerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=Issue.Status.choices, required=False)
+    # "open" covers every status where the PC still needs work.
+    status = serializers.ChoiceField(
+        choices=[("open", "Open"), *Issue.Status.choices], required=False
+    )
+    mine = serializers.BooleanField(required=False, default=False)
     category = serializers.ChoiceField(choices=Issue.Category.choices, required=False)
     lab = serializers.IntegerField(required=False)
