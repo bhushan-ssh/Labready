@@ -1,5 +1,7 @@
 # LabReady
 
+[![Checks](https://github.com/bhushan-ssh/Labready/actions/workflows/checks.yml/badge.svg)](https://github.com/bhushan-ssh/Labready/actions/workflows/checks.yml)
+
 A web app for tracking broken PCs in college computer labs.
 
 Students often find a PC that won't start, has no operating system or has no
@@ -90,4 +92,5 @@ password, creates the database and a limited login, and saves the settings in
 `backend/.env`. To use SQLite instead, skip it, copy `.env.example` to `.env`
 and leave `DB_NAME` empty.
 
-Run the tests with `.venv\Scripts\python manage.py test`.
+Run the backend tests with `.venv\Scripts\python manage.py test` in `backend`, and
+the frontend tests with `npm test` in `frontend`. GitHub runs both on every push.
