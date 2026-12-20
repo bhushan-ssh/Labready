@@ -91,6 +91,7 @@ function ComputerDetails({ qrToken }) {
       </PageHead>
       <Message message={message} />
 
+      {isStaff && pc.open_issues.length === 0 && <p>No open problems on this PC.</p>}
       {pc.open_issues.length > 0 && (
         <section>
           <h2>Open problems</h2>
@@ -106,20 +107,22 @@ function ComputerDetails({ qrToken }) {
         </section>
       )}
 
-      <section>
-        <h2>What's wrong with this PC?</h2>
-        <ReportForm
-          openCategories={new Set(pc.open_issues.map((issue) => issue.category))}
-          busy={busy}
-          onReport={(category, description) =>
-            send(
-              '/issues/',
-              { computer: qrToken, category, description },
-              'Thanks, the lab staff can see this problem now.',
-            )
-          }
-        />
-      </section>
+      {!isStaff && (
+        <section>
+          <h2>What's wrong with this PC?</h2>
+          <ReportForm
+            openCategories={new Set(pc.open_issues.map((issue) => issue.category))}
+            busy={busy}
+            onReport={(category, description) =>
+              send(
+                '/issues/',
+                { computer: qrToken, category, description },
+                'Thanks, the lab staff can see this problem now.',
+              )
+            }
+          />
+        </section>
+      )}
 
       {pc.past_issues.length > 0 && (
         <section>

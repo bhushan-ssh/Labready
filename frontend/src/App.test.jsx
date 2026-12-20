@@ -84,8 +84,9 @@ test('visitors do not see repair pages or buttons', async () => {
   expect(screen.queryByRole('button', { name: 'Assign to me' })).toBeNull()
 })
 
-test('staff can repair from the PC page', async () => {
+test('staff can repair from the PC page but not report', async () => {
   startApp('/pc/abc', ASSISTANT)
   await screen.findByRole('button', { name: 'Assign to me' })
   expect(screen.getByRole('link', { name: 'Problems' })).toBeTruthy()
+  expect(screen.queryByRole('radio')).toBeNull()
 })

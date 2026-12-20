@@ -15,10 +15,10 @@ In development, not online yet.
 
 - **Anyone** can see the lab maps. Scanning a PC's QR code lets them report a problem,
   say they have it too, and confirm whether a repair worked.
-- **Lab staff** log in to filter problems, assign them, record repairs and print QR
-  codes. They can add upcoming practicals to see whether a lab has enough working PCs,
-  and problems in those labs move to the top of the repair list. A dashboard shows
-  average repair time, common problems and the PCs that fail most.
+- **Lab staff** log in to repair, not to report. They can filter problems,
+  assign them, record repairs and print QR codes. They can add upcoming practicals to
+  see whether a lab has enough working PCs, and problems in those labs move to the top
+  of the repair list. A dashboard shows average repair time, common problems and the PCs that fail most.
 
 ## How it works
 
@@ -50,7 +50,7 @@ Only lab staff log in, using Django sessions. POST requests must send the CSRF t
 | DELETE | `/api/practicals/<id>/` | Remove a practical (staff only) |
 | GET | `/api/computers/<qr_token>/` | One PC with its open and past issues |
 | GET | `/api/issues/` | Issues; filter by `status` (or `open`), `category`, `lab` or `mine` (staff only) |
-| POST | `/api/issues/` | Report an issue, or join one that is already open |
+| POST | `/api/issues/` | Report an issue, or join one that is already open (not for staff) |
 | GET | `/api/issues/<id>/` | One issue with its history (staff only) |
 | POST | `/api/issues/<id>/status/` | Move an issue to its next status; visitors can only confirm or reopen a repair, and must send the PC's `computer` token |
 

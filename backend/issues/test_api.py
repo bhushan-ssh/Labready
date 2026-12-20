@@ -189,7 +189,7 @@ class IssueTests(ApiTestCase):
         self.assertIn("Cannot move", response.data["detail"])
 
     def test_names_are_only_for_staff(self):
-        self.report(self.assistant)
+        self.report(self.student)
         url = f"/api/computers/{self.pc.qr_token}/"
         self.client.force_authenticate(None)
         seen = self.client.get(url).data["open_issues"][0]
@@ -198,7 +198,7 @@ class IssueTests(ApiTestCase):
         self.assertNotIn("changed_by", seen["updates"][0])
         self.client.force_authenticate(self.assistant)
         self.assertEqual(
-            self.client.get(url).data["open_issues"][0]["reported_by"], "assistant"
+            self.client.get(url).data["open_issues"][0]["reported_by"], "student"
         )
 
     def test_issue_list_filters(self):
@@ -274,9 +274,11 @@ class PracticalTests(ApiTestCase):
             )
         self.client.force_authenticate(self.assistant)
         for pc in pcs.values():
+            self.client.force_authenticate(None)
             self.client.post(
                 "/api/issues/", {"computer": pc.qr_token, "category": "no_os"}, format="json"
             )
+        self.client.force_authenticate(self.assistant)
         issues = self.client.get("/api/issues/?status=open").data["results"]
         self.assertEqual([i["computer"]["lab"] for i in issues], ["Soon", "Later", "None"])
         self.assertIsNone(issues[2]["needed_at"])
@@ -388,8 +390,16 @@ class VisitorTests(ApiTestCase):
         ]
         self.assertEqual(answers, [201] * 5 + [400])
 
+    def test_staff_repair_but_do_not_report(self):
+        self.assertEqual(self.report(self.assistant).status_code, 403)
+        self.assertFalse(Issue.objects.exists())
+
     def test_visitors_are_limited_but_staff_are_not(self):
         for _ in range(100):
             self.visitor_report(self.client)
         self.assertEqual(self.visitor_report(self.client).status_code, 429)
-        self.assertEqual(self.report(self.assistant).status_code, 200)
+        issue_id = Issue.objects.get().pk
+        response = self.move(
+            self.assistant, issue_id, "assigned", assigned_to=self.assistant.pk
+        )
+        self.assertEqual(response.status_code, 200)

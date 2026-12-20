@@ -36,7 +36,7 @@ def issue_data(issue, request):
 
 
 class IssueListView(generics.ListAPIView):
-    """Staff can list issues. Anyone with a PC's QR code can report one."""
+    """Staff list issues to repair. Everyone else reports them from a PC's QR code."""
 
     serializer_class = IssueSerializer
     throttle_classes = [VisitorThrottle]
@@ -67,6 +67,8 @@ class IssueListView(generics.ListAPIView):
 
     def post(self, request):
         """201 for a new issue, 200 when it was already open on this PC."""
+        if request.user.is_authenticated and request.user.is_lab_staff:
+            raise PermissionDenied("Lab staff repair problems. Log out to report one.")
         serializer = ReportSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         if request.user.is_authenticated:
