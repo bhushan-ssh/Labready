@@ -94,3 +94,22 @@ and leave `DB_NAME` empty.
 
 Run the backend tests with `.venv\Scripts\python manage.py test` in `backend`, and
 the frontend tests with `npm test` in `frontend`. GitHub runs both on every push.
+
+## Put it online
+
+The `Dockerfile` builds one container that serves both the API and the React app.
+Use any host that runs Docker containers, with a MySQL 8 database, and set:
+
+| Variable | Value |
+|---|---|
+| `DJANGO_SECRET_KEY` | A long random value |
+| `DJANGO_ALLOWED_HOSTS` | Your domain, e.g. `labready.example.com` |
+| `SITE_URL` | Your full address, e.g. `https://labready.example.com` |
+| `BEHIND_PROXY` | `true` if the host adds HTTPS for you, as most do |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Your MySQL details |
+| `SIGNUP_EMAIL_DOMAINS` | Your college's email domain |
+
+Leave `DJANGO_DEBUG` unset and never run `seed_demo` there. The container updates
+the database tables when it starts. Run `python manage.py createsuperuser` in it
+once, then add your labs and PCs in the admin panel. Print the QR codes last, as
+they contain `SITE_URL`.
