@@ -267,3 +267,49 @@ class PracticalTests(ApiTestCase):
         issues = self.client.get("/api/issues/?status=open").data["results"]
         self.assertEqual([i["computer"]["lab"] for i in issues], ["Soon", "Later", "None"])
         self.assertIsNone(issues[2]["needed_at"])
+
+
+class StatsTests(ApiTestCase):
+    def stats(self, query=""):
+        self.client.force_authenticate(self.assistant)
+        return self.client.get(f"/api/stats/{query}")
+
+    def test_empty_dashboard(self):
+        data = self.stats().data
+        self.assertEqual((data["total_pcs"], data["open_problems"]), (1, 0))
+        self.assertIsNone(data["average_repair_hours"])
+        self.assertEqual((data["by_category"], data["worst_pcs"]), ([], []))
+
+    def test_numbers(self):
+        second = Computer.objects.create(lab=self.lab, label="PC-02", row=1, column=2)
+        now = timezone.now()
+
+        def issue(pc, category, created_days_ago, **extra):
+            made = Issue.objects.create(
+                computer=pc, category=category, reported_by=self.student, **extra
+            )
+            Issue.objects.filter(pk=made.pk).update(created_at=now - timedelta(days=created_days_ago))
+
+        issue(self.pc, "no_power", 1)
+        issue(self.pc, "no_os", 1)
+        issue(self.pc, "no_internet", 1)
+        issue(second, "no_internet", 1, status="fixed", fixed_at=now - timedelta(hours=14))
+        issue(second, "no_os", 3, status="confirmed", fixed_at=now - timedelta(hours=42))
+        issue(second, "other", 60, status="confirmed", fixed_at=now - timedelta(days=50))
+
+        data = self.stats().data
+        self.assertEqual(data["open_problems"], 3)
+        self.assertEqual(data["unusable_pcs"], 1)
+        self.assertEqual(data["waiting_for_check"], 1)
+        self.assertEqual(data["average_repair_hours"], 20.0)  # 10 and 30 hours
+        self.assertEqual(
+            [(c["category"], c["count"]) for c in data["by_category"]],
+            [("no_internet", 2), ("no_os", 2), ("no_power", 1)],
+        )
+        self.assertEqual([(p["label"], p["count"]) for p in data["worst_pcs"]], [("PC-01", 3), ("PC-02", 2)])
+        self.assertEqual(self.stats("?days=90").data["worst_pcs"][0]["count"], 3)
+
+    def test_staff_only_and_fixed_periods(self):
+        self.assertEqual(self.stats("?days=5").status_code, 400)
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get("/api/stats/").status_code, 403)

@@ -101,3 +101,7 @@ class IssueFilterSerializer(serializers.Serializer):
     mine = serializers.BooleanField(required=False, default=False)
     category = serializers.ChoiceField(choices=Issue.Category.choices, required=False)
     lab = serializers.IntegerField(required=False)
+
+
+class StatsFilterSerializer(serializers.Serializer):
+    days = serializers.ChoiceField(choices=[7, 30, 90], default=30)

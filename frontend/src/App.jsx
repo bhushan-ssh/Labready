@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
 import { useAuth } from './auth.jsx'
 import ComputerPage from './pages/ComputerPage.jsx'
+import DashboardPage from './pages/DashboardPage.jsx'
 import IssuesPage from './pages/IssuesPage.jsx'
 import LabMapPage from './pages/LabMapPage.jsx'
 import LabsPage from './pages/LabsPage.jsx'
@@ -38,6 +39,7 @@ function Layout() {
           </NavLink>
           <NavLink to="/practicals">Practicals</NavLink>
           {user.is_lab_staff && <NavLink to="/issues">Problems</NavLink>}
+          {user.is_lab_staff && <NavLink to="/dashboard">Dashboard</NavLink>}
         </nav>
         <div className="account">
           <span>{user.first_name || user.username}</span>
@@ -80,6 +82,7 @@ export default function App() {
         <Route index element={<LabsPage />} />
         <Route path="/labs/:labId" element={<LabMapPage />} />
         <Route path="/labs/:labId/qr" element={<QrCodesPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/practicals" element={<PracticalsPage />} />
         <Route path="/issues" element={<IssuesPage />} />
         <Route path="/pc/:qrToken" element={<ComputerPage />} />

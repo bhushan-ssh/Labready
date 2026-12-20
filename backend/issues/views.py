@@ -6,15 +6,19 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.permissions import IsLabStaff
+
 from .models import OPEN_STATUSES, Issue, IssueConfirmation
 from .serializers import (
     IssueDetailSerializer,
     IssueFilterSerializer,
     IssueSerializer,
     ReportSerializer,
+    StatsFilterSerializer,
     StatusChangeSerializer,
 )
 from .services import change_status, report_issue
+from .stats import dashboard_stats
 
 
 def issue_data(issue, request):
@@ -89,3 +93,12 @@ class IssueStatusView(APIView):
         except DjangoValidationError as error:
             raise ValidationError({"detail": error.messages[0]}) from error
         return Response(issue_data(issue, request))
+
+
+class StatsView(APIView):
+    permission_classes = [IsLabStaff]
+
+    def get(self, request):
+        filters = StatsFilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        return Response(dashboard_stats(filters.validated_data["days"]))
