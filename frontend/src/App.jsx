@@ -6,6 +6,7 @@ import IssuesPage from './pages/IssuesPage.jsx'
 import LabMapPage from './pages/LabMapPage.jsx'
 import LabsPage from './pages/LabsPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import QrCodesPage from './pages/QrCodesPage.jsx'
 
 function Layout() {
   const { user, logout } = useAuth()
@@ -76,6 +77,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<LabsPage />} />
         <Route path="/labs/:labId" element={<LabMapPage />} />
+        <Route path="/labs/:labId/qr" element={<QrCodesPage />} />
         <Route path="/issues" element={<IssuesPage />} />
         <Route path="/pc/:qrToken" element={<ComputerPage />} />
         <Route path="*" element={<h1>Page not found</h1>} />

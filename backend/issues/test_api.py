@@ -111,6 +111,16 @@ class LabTests(ApiTestCase):
         self.assertEqual((len(page["open_issues"]), len(page["past_issues"])), (0, 1))
         self.assertEqual(page["condition"], "working")
 
+    def test_qr_codes_are_for_staff_and_open_the_pc_page(self):
+        url = f"/api/labs/{self.lab.pk}/qr-codes/"
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_authenticate(self.assistant)
+        with self.settings(SITE_URL="https://labs.example.com"):
+            code = self.client.get(url).data["codes"][0]
+        self.assertEqual(code["url"], f"https://labs.example.com/pc/{self.pc.qr_token}")
+        self.assertEqual({len(row) for row in code["modules"]}, {len(code["modules"])})
+
     def test_unknown_pc(self):
         self.client.force_authenticate(self.student)
         self.assertEqual(self.client.get(f"/api/computers/{uuid.uuid4()}/").status_code, 404)

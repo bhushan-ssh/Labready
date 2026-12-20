@@ -1,9 +1,12 @@
+import qrcode
+from django.conf import settings
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.permissions import IsLabStaff
 from issues.models import OPEN_STATUSES, Issue
 from issues.serializers import IssueDetailSerializer
 
@@ -11,6 +14,14 @@ from .models import Computer, Lab
 from .serializers import ComputerSerializer, LabMapSerializer, LabSerializer
 
 PAST_ISSUES_SHOWN = 20
+
+
+def qr_modules(text):
+    """Return the QR code as rows of 1s and 0s, which React draws as an SVG."""
+    code = qrcode.QRCode(border=0, error_correction=qrcode.constants.ERROR_CORRECT_M)
+    code.add_data(text)
+    code.make(fit=True)
+    return ["".join("1" if dark else "0" for dark in row) for row in code.get_matrix()]
 
 
 def labs_with_open_issues():
@@ -34,6 +45,21 @@ class LabMapView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return labs_with_open_issues()
+
+
+class LabQrCodesView(APIView):
+    """One code per PC, for staff to print and stick on the machines."""
+
+    permission_classes = [IsLabStaff]
+
+    def get(self, request, pk):
+        lab = get_object_or_404(Lab.objects.prefetch_related("computers"), pk=pk)
+        site = settings.SITE_URL or f"{request.scheme}://{request.get_host()}"
+        codes = []
+        for computer in lab.computers.all():
+            url = f"{site}/pc/{computer.qr_token}"
+            codes.append({"label": computer.label, "url": url, "modules": qr_modules(url)})
+        return Response({"id": lab.pk, "name": lab.name, "site": site, "codes": codes})
 
 
 class ComputerView(APIView):

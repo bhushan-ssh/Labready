@@ -1,10 +1,12 @@
 import { Link, useParams } from 'react-router'
+import { useAuth } from '../auth.jsx'
 import LoadState from '../LoadState.jsx'
 import { CONDITIONS } from '../labels.js'
 import { useApi } from '../useApi.js'
 
 export default function LabMapPage() {
   const { labId } = useParams()
+  const { user } = useAuth()
   const { data: lab, error, reload } = useApi(`/labs/${labId}/`)
   if (!lab) return <LoadState error={error} onRetry={reload} />
 
@@ -13,9 +15,12 @@ export default function LabMapPage() {
       <Link to="/">← All labs</Link>
       <div className="title-row">
         <h1>{lab.name}</h1>
-        <button type="button" className="button" onClick={reload}>
-          Refresh
-        </button>
+        <div className="actions inline">
+          {user.is_lab_staff && <Link to={`/labs/${lab.id}/qr`}>Print QR codes</Link>}
+          <button type="button" className="button" onClick={reload}>
+            Refresh
+          </button>
+        </div>
       </div>
       <ul className="legend">
         {Object.entries(CONDITIONS).map(([key, { label, symbol }]) => (
