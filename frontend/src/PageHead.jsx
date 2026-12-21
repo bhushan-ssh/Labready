@@ -6,7 +6,11 @@ export default function PageHead({ title, back, aside, children }) {
     <div className="head">
       <div className="head-inner">
         <div className="head-text">
-          {back && <Link to={back.to}>← {back.label}</Link>}
+          {back && (
+            <Link to={back.to} className="pill">
+              ← {back.label}
+            </Link>
+          )}
           <h1>{title}</h1>
           {children}
         </div>

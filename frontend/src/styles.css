@@ -116,8 +116,7 @@ main:not(.login) > *:not(.head) {
   padding-block: 0.5rem;
 }
 
-.topbar a,
-.topbar button {
+.topbar a {
   color: #fff;
 }
 
@@ -163,16 +162,26 @@ main:not(.login) > *:not(.head) {
   text-overflow: ellipsis;
 }
 
-.account a,
-.account button {
+/* Small rounded buttons on the blue bands. */
+.pill {
   flex: none;
-  padding: 0.6rem 0;
+  justify-self: start;
+  padding: 0.6rem 1rem;
+  color: #fff;
   font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  background: none;
-  border: 0;
+  font-weight: 600;
+  text-decoration: none;
+  background: rgb(255 255 255 / 0.12);
+  border: 1.5px solid rgb(255 255 255 / 0.65);
+  border-radius: 10px;
   cursor: pointer;
+}
+
+.topbar .pill:hover,
+.head .pill:hover {
+  color: var(--blue);
+  background: #fff;
+  border-color: #fff;
 }
 
 @media (max-width: 40rem) {
@@ -181,6 +190,12 @@ main:not(.login) > *:not(.head) {
     width: 100%;
     justify-content: space-between;
     gap: 1rem;
+  }
+
+  /* A long username is shortened, so it stays beside the logo. */
+  .account {
+    flex: 1 1 0;
+    justify-content: end;
   }
 }
 
@@ -211,10 +226,6 @@ main {
 .head-text p {
   max-width: 44rem;
   font-size: 1.0625rem;
-}
-
-.head a:not(.button) {
-  color: #fff;
 }
 
 .head-aside {
@@ -545,7 +556,7 @@ fieldset {
   text-decoration: none;
   background: #fff;
   border: 1.5px solid var(--edge);
-  border-radius: 6px;
+  border-radius: 10px;
   cursor: pointer;
 }
 
@@ -716,16 +727,23 @@ fieldset {
 
 summary {
   width: fit-content;
-  padding-block: 0.3rem;
+  padding: 0.6rem 1rem;
   color: var(--blue);
   font-weight: 600;
+  background: #fff;
+  border: 1.5px solid var(--blue);
+  border-radius: 10px;
   cursor: pointer;
+}
+
+summary:hover {
+  background: var(--blue-soft);
 }
 
 .history {
   display: grid;
   gap: 0.6rem;
-  margin: 0.4rem 0 0;
+  margin: 0.85rem 0 0;
   padding-left: 1.25rem;
 }
 
