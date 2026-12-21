@@ -44,12 +44,14 @@ function Layout() {
             {user ? (
               <>
                 <span>{user.first_name || user.username}</span>
-                <button type="button" onClick={handleLogout}>
+                <button type="button" className="pill" onClick={handleLogout}>
                   Log out
                 </button>
               </>
             ) : (
-              <Link to="/login">Staff login</Link>
+              <Link to="/login" className="pill">
+                Staff login
+              </Link>
             )}
           </div>
         </div>
