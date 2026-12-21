@@ -18,18 +18,20 @@ In development, not online yet.
 - **Lab staff** log in to repair, not to report. They can filter problems,
   assign them, record repairs and print QR codes. They can add upcoming practicals to
   see whether a lab has enough working PCs, and problems in those labs move to the top
-  of the repair list. A dashboard shows average repair time, common problems and the PCs that fail most.
+  of the repair list. A dashboard shows average repair time, common problems and the
+  PCs that fail most.
 
 ## How it works
 
 - A PC's condition (working, partly working, unusable) is worked out from its open issues.
 - Reporting a problem that is already open counts as "I have this too".
-- Issues move through Reported, Assigned, In progress, Fixed and Confirmed, and can be reopened.
+- Issues move through Reported, Assigned, Being fixed, Fixed and Confirmed. A repair that
+  didn't work can be reopened.
 - Every status change is saved in the issue's history.
 - Each QR code holds a random link. The public map does not include these links, so
   people report from the PC itself.
 - A random id in the browser's session stops one person counting twice. Reports are also
-  limited per network address and per PC. No personal details are collected.
+  limited per network address and per PC. Nobody has to give a name or email.
 
 ## API
 
@@ -83,6 +85,9 @@ npm run dev
 ```
 
 Then open http://localhost:5173/. The admin panel is at http://127.0.0.1:8000/admin/
+
+To add a lab assistant, create a user in the admin panel and set **Role** to
+**Lab assistant**. Only staff accounts can log in to LabReady.
 
 To add sample labs, PCs and problems, run `.venv\Scripts\python manage.py seed_demo`
 in `backend`. It creates the staff login `demo_assistant` with the password

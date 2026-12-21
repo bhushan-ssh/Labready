@@ -1,10 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { post } from './api.js'
 
 /** Send a change, show the result, then refresh the page's data. */
 export function useSend(reload) {
   const [message, setMessage] = useState(null)
   const [busy, setBusy] = useState(false)
+
+  // Good news goes away by itself. Errors stay until the next action.
+  useEffect(() => {
+    if (message?.type !== 'good') return
+    const timer = setTimeout(() => setMessage(null), 6000)
+    return () => clearTimeout(timer)
+  }, [message])
 
   async function run(action, success) {
     setBusy(true)

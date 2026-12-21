@@ -45,7 +45,7 @@ class ApiTestCase(APITestCase):
 
 
 class LoginTests(ApiTestCase):
-    def login(self, client, password=PASSWORD, username="student", **headers):
+    def login(self, client, password=PASSWORD, username="assistant", **headers):
         return client.post(
             "/api/auth/login/",
             {"username": username, "password": password},
@@ -56,13 +56,18 @@ class LoginTests(ApiTestCase):
     def test_login_me_logout(self):
         self.assertEqual(self.login(self.client).status_code, 200)
         me = self.client.get("/api/auth/me/")
-        self.assertEqual(me.data["user"]["role"], "student")
+        self.assertEqual(me.data["user"]["role"], "assistant")
         self.assertNotIn("password", me.data["user"])
         self.assertEqual(self.client.post("/api/auth/logout/").status_code, 204)
         self.assertIsNone(self.client.get("/api/auth/me/").data["user"])
 
     def test_wrong_password(self):
         self.assertEqual(self.login(self.client, "wrong").status_code, 400)
+
+    def test_only_staff_can_log_in(self):
+        response = self.login(self.client, username="student")
+        self.assertEqual(response.status_code, 400)
+        self.assertIsNone(self.client.get("/api/auth/me/").data["user"])
 
     def test_login_requires_csrf_token(self):
         client = APIClient(enforce_csrf_checks=True)
@@ -72,10 +77,11 @@ class LoginTests(ApiTestCase):
         self.assertEqual(self.login(client, HTTP_X_CSRFTOKEN=token).status_code, 200)
 
     def test_repeated_failures_block_only_that_username(self):
+        User.objects.create_user("assistant2", password=PASSWORD, role=User.Role.ASSISTANT)
         for _ in range(10):
             self.login(self.client, "wrong")
         self.assertEqual(self.login(self.client).status_code, 429)
-        self.assertEqual(self.login(self.client, username="student2").status_code, 200)
+        self.assertEqual(self.login(self.client, username="assistant2").status_code, 200)
 
     def test_limit_uses_the_hosts_address_header(self):
         with self.settings(CLIENT_IP_HEADER="X-Real-IP"):

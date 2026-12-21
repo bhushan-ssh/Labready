@@ -252,9 +252,17 @@ section,
   white-space: pre-wrap;
 }
 
-/* The message area stays in the page for screen readers, without a gap. */
-main > [role='status']:empty {
-  position: absolute;
+/* Results show at the bottom of the screen, so they are seen wherever someone has scrolled. */
+main:not(.login) > [role='status'] {
+  position: fixed;
+  z-index: 1;
+  inset: auto 1rem 1rem;
+  width: auto;
+  max-width: 32rem;
+}
+
+[role='status'] .notice {
+  box-shadow: 0 4px 20px rgb(11 16 32 / 0.3);
 }
 
 .notice {

@@ -30,7 +30,6 @@ class IssueUpdateSerializer(StaffOnlyFieldsMixin, serializers.ModelSerializer):
 
 class IssueSerializer(StaffOnlyFieldsMixin, serializers.ModelSerializer):
     staff_only_fields = ("reported_by", "assigned_to", "needed_at")
-    category_label = serializers.CharField(source="get_category_display")
     computer = serializers.SerializerMethodField()
     also_affected = serializers.IntegerField()
     needed_at = serializers.DateTimeField()
@@ -43,7 +42,6 @@ class IssueSerializer(StaffOnlyFieldsMixin, serializers.ModelSerializer):
             "id",
             "computer",
             "category",
-            "category_label",
             "description",
             "status",
             "also_affected",

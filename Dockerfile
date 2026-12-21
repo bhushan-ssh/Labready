@@ -19,5 +19,5 @@ RUN DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput \
     && useradd --create-home labready && chown labready /app/backend
 USER labready
 EXPOSE 8000
-# One worker, because login limits are counted in that worker's memory.
+# One worker, because login and report limits are counted in that worker's memory.
 CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:${PORT:-8000} --workers 1 --threads 8"]
