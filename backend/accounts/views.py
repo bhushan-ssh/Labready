@@ -40,6 +40,8 @@ class LoginView(APIView):
         user = authenticate(request, **serializer.validated_data)
         if user is None:
             raise ValidationError({"detail": "Incorrect username or password."})
+        if not user.is_lab_staff:
+            raise ValidationError({"detail": "This account does not have a lab staff role."})
         login(request, user)
         return Response(CurrentUserSerializer(user).data)
 

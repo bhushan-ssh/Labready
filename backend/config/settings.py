@@ -193,10 +193,10 @@ SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 CSRF_TRUSTED_ORIGINS = [SITE_URL] if SITE_URL else []
 
-# Turn on only when a hosting service's proxy sits in front and sets these headers.
 # Header in which the host puts the visitor's real address, e.g. X-Real-IP. Set it
 # only if the host always overwrites it, or visitors could fake their address.
 CLIENT_IP_HEADER = os.environ.get("CLIENT_IP_HEADER", "")
+# Turn on only when a hosting service's proxy sits in front and sets these headers.
 BEHIND_PROXY = os.environ.get("BEHIND_PROXY", "false").lower() == "true"
 if BEHIND_PROXY:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -211,7 +211,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 25,
-    # Login limits use the visitor's address, which a proxy passes in a header.
+    # Login and report limits use the visitor's address, which a proxy passes in a header.
     "NUM_PROXIES": 1 if BEHIND_PROXY else 0,
     "DEFAULT_THROTTLE_RATES": {"login": "10/min", "visitor": "100/hour"},
 }
