@@ -1,5 +1,6 @@
 # LabReady
 
+
 [![Checks](https://github.com/bhushan-ssh/Labready/actions/workflows/checks.yml/badge.svg)](https://github.com/bhushan-ssh/Labready/actions/workflows/checks.yml)
 
 A web app for tracking broken PCs in college computer labs.
